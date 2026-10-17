@@ -288,90 +288,129 @@ throw new Error("Alle proxies zijn mislukt of time-out.");
 }
 
 /**
- * TMDB API Key Scraper Module
- * Tries grep.app API first, then falls back to HTML scraping.
+ * TMDB API Key Scraper Module (v2, 2026)
+ *
+ * OORZAAK VAN HET OUDE PROBLEEM: grep.app zit achter een "Vercel Security
+ * Checkpoint" (HTTP 429 + JS-challenge) en levert aan publieke CORS-proxies
+ * alleen nog die challenge-pagina; daarnaast eist corsproxy.io inmiddels een
+ * betaalde API-key. Daarom zoeken we nu via Sourcegraph (.api/search/stream),
+ * een openbare code-zoekmachine die anoniem werkt en CORS toestaat, met
+ * publieke CORS-proxies als reserve. Er wordt zowel op v3 API keys (32
+ * hexadecimale tekens) als op v4 read access tokens (JWT) gezocht.
  */
 const TmdbScraper = (function() {
+    const V3_REGEX = /\b[a-f0-9]{32}\b/gi;
+    const V4_REGEX = /\beyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}\b/g;
+
+    // Reserve-proxies (2026 getest)
     const proxies = [
-        { name: "Novadrone Worker", template: "https://cors-proxy.novadrone16.workers.dev?url=", needsEncoding: true, outputType: "raw" },
-        { name: "CORSProxy.io", template: "https://api.corsproxy.io/", needsEncoding: false, outputType: "raw" },
-        { name: "Tuananh Worker", template: "https://cors-proxy.tuananh.workers.dev/?", needsEncoding: false, outputType: "raw" },
-        { name: "corsmirror.com", template: "https://corsmirror.com/v1?url=", needsEncoding: true, outputType: "raw" },
-        { name: "My CORS Proxy", template: "https://my-cors-proxy-kappa.vercel.app/api/proxy?url=", needsEncoding: true, outputType: "raw" }
+        { name: "allorigins", build: (u) => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}` },
+        { name: "cors.eu.org", build: (u) => `https://cors.eu.org/${u}` },
+        { name: "codetabs", build: (u) => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}` },
+        { name: "zibri-worker", build: (u) => `https://test.cors.workers.dev/?${u}` }
     ];
 
-    async function fetchViaProxy(targetUrl) {
-        const fetchPromises = proxies.map(proxy => {
-            const urlPart = proxy.needsEncoding ? encodeURIComponent(targetUrl) : targetUrl;
-            const proxyUrl = proxy.template + urlPart;
+    async function fetchSource(targetUrl) {
+        // Stap 1: direct proberen (Sourcegraph staat CORS toe voor browsers)
+        try {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 45000);
+            const res = await fetch(targetUrl, { signal: controller.signal });
+            clearTimeout(timer);
+            if (res.ok) return await res.text();
+        } catch (e) { /* door naar de proxies */ }
 
+        // Stap 2: alle proxies tegelijk; eerste geldige antwoord wint
+        const fetchPromises = proxies.map(proxy => {
             return new Promise((resolve, reject) => {
                 const controller = new AbortController();
-                const timeout = setTimeout(() => controller.abort(), 12000);
+                const timeout = setTimeout(() => controller.abort(), 20000);
 
-                fetch(proxyUrl, { signal: controller.signal })
+                fetch(proxy.build(targetUrl), { signal: controller.signal })
                     .then(async response => {
                         clearTimeout(timeout);
                         if (!response.ok) throw new Error("Proxy fail");
-                        if (proxy.outputType === 'wrapped') {
-                            const json = await response.json();
-                            resolve(json[proxy.wrapperField]);
-                        } else {
-                            resolve(await response.text());
-                        }
+                        resolve(await response.text());
                     })
-                    .catch(reject);
+                    .catch(err => { clearTimeout(timeout); reject(err); });
             });
         });
         return Promise.any(fetchPromises);
     }
 
-    async function testKey(key) {
+    async function testV3(key) {
         try {
             const res = await fetch(`https://api.themoviedb.org/3/configuration?api_key=${key}`);
-            return res.ok;
-        } catch { return false; }
+            return res.ok ? key : null;
+        } catch { return null; }
+    }
+
+    async function testV4(token) {
+        try {
+            const res = await fetch('https://api.themoviedb.org/3/configuration', {
+                headers: { 'Authorization': 'Bearer ' + token }
+            });
+            return res.ok ? token : null;
+        } catch { return null; }
+    }
+
+    // Plukt kandidaatsleutels uit de ruwe respons (JSON/HTML/SSE - het
+    // antwoordformaat maakt niet uit) en test ze tot er een werkende tussen zit.
+    async function tryKeys(rawText, seen, maxCandidates = 30) {
+        if (!rawText) return null;
+        const candidates = [];
+        const add = (c) => {
+            if (candidates.length >= maxCandidates) return;
+            const norm = /^eyJ/.test(c) ? c : c.toLowerCase();
+            if (!seen.has(norm)) { seen.add(norm); candidates.push(norm); }
+        };
+        (rawText.match(V4_REGEX) || []).forEach(add);
+        (rawText.match(V3_REGEX) || []).forEach(add);
+
+        for (const candidate of candidates) {
+            const ok = /^eyJ/.test(candidate) ? await testV4(candidate) : await testV3(candidate);
+            if (ok) return ok;
+        }
+        return null;
+    }
+
+    function sourcegraphUrl(query) {
+        return `https://sourcegraph.com/.api/search/stream?q=${encodeURIComponent(query)}&v=V3`;
+    }
+
+    // Bron 1: v3-sleutel na een tmdb-term op dezelfde regel
+    async function source1(seen, onProgress) {
+        if (onProgress) onProgress("Bron 1/3: Sourcegraph (v3-sleutels)...");
+        const q = "context:global patternType:regexp case:no (tmdb|themoviedb|api_key).{0,160}[a-f0-9]{32} count:100 archived:no fork:no";
+        return tryKeys(await fetchSource(sourcegraphUrl(q)), seen);
+    }
+
+    // Bron 2: omgekeerde volgorde (sleutel voor de tmdb-term op de regel)
+    async function source2(seen, onProgress) {
+        if (onProgress) onProgress("Bron 2/3: Sourcegraph (variant)...");
+        const q = "context:global patternType:regexp case:no [a-f0-9]{32}.{0,160}(tmdb|themoviedb|api_key) count:100 archived:no fork:no";
+        return tryKeys(await fetchSource(sourcegraphUrl(q)), seen);
+    }
+
+    // Bron 3: v4 read access tokens (JWT) naast tmdb-termen
+    async function source3(seen, onProgress) {
+        if (onProgress) onProgress("Bron 3/3: Sourcegraph (v4-tokens)...");
+        const q = "context:global patternType:regexp case:no (tmdb|themoviedb|api_key|read_access_token).{0,200}eyJ[A-Za-z0-9_-]{40,} count:50 archived:no fork:no";
+        return tryKeys(await fetchSource(sourcegraphUrl(q)), seen);
     }
 
     return {
         findKey: async function(onProgress = null) {
-            const regex = /[a-f0-9]{32}/g;
-            const query = "%28tmdb.*%5Ba-f0-9%5D%7B32%7D%7C%5Ba-f0-9%5D%7B32%7D.*tmdb%29";
-
-            // Attempt Method 1: API
-            if (onProgress) onProgress("Method 1: API Discovery...");
-            try {
-                for (let page = 1; page <= 2; page++) {
-                    const apiUrl = `https://grep.app/api/search?q=${query}&regexp=true&page=${page}`;
-                    const responseText = await fetchViaProxy(apiUrl);
-                    const data = JSON.parse(responseText);
-                    const hits = data.hits?.hits || [];
-                    const keys = hits.flatMap(h => h.content.snippet.match(regex) || []);
-                    for (let key of [...new Set(keys)]) {
-                        if (await testKey(key)) {
-                            if (onProgress) onProgress("Success via API.");
-                            return key;
-                        }
-                    }
-                }
-            } catch (e) {
-                if (onProgress) onProgress("API failed, using fallback...");
-            }
-
-            // Attempt Method 2: Scraper
-            if (onProgress) onProgress("Method 2: HTML Scraping...");
-            for (let page = 1; page <= 3; page++) {
+            const seen = new Set();
+            const sources = [source1, source2, source3];
+            for (const source of sources) {
                 try {
-                    const searchUrl = `https://grep.app/search?regexp=true&q=${query}&page=${page}`;
-                    const html = await fetchViaProxy(searchUrl);
-                    const keys = html.match(regex) || [];
-                    for (let key of [...new Set(keys)]) {
-                        if (await testKey(key)) {
-                            if (onProgress) onProgress("Success via Scraper.");
-                            return key;
-                        }
+                    const key = await source(seen, onProgress);
+                    if (key) {
+                        if (onProgress) onProgress("Sleutel gevonden en gevalideerd!");
+                        return key;
                     }
-                } catch (e) { continue; }
+                } catch (e) { /* volgende bron proberen */ }
             }
             throw new Error("No keys found.");
         }
@@ -383,15 +422,19 @@ async function fetchFromApi(endpoint, params = {}) {
 let apiKey = getApiKeyFromStorage();
 if (!apiKey) throw new Error("Geen API key beschikbaar");
 
+// v4 read access tokens (beginnen met 'eyJ') gaan via de Authorization-header,
+// v3 API keys via de api_key-queryparameter.
+const isV4Token = /^eyJ/.test(apiKey);
 const urlParams = new URLSearchParams(params);
-urlParams.append('api_key', apiKey);
+if (!isV4Token) urlParams.append('api_key', apiKey);
 urlParams.append('language', 'nl-NL');
 urlParams.append('include_adult', 'false');
 
 const url = `${API_BASE_URL}${endpoint}?${urlParams.toString()}`;
+const requestHeaders = isV4Token ? { 'Authorization': 'Bearer ' + apiKey } : {};
 
 try {
-const response = await fetch(url);
+const response = await fetch(url, { headers: requestHeaders });
 if (response.status === 401 || response.status === 403) {
 removeApiKeyFromStorage();
 throw new Error("Ongeldige API sleutel");
@@ -883,10 +926,10 @@ function handleMissingKey() {
     scraperStatus.innerHTML = `
         <div style="font-family: sans-serif; padding: 15px; max-width: 500px; margin: 0 auto; text-align: center; color: #fff;">
             <h3 style="margin-top: 0; color: #E50914; font-size: 1.3rem; margin-bottom: 10px; font-family: 'Bebas Neue', sans-serif; letter-spacing: 1px;">TMDB API Toegang Vereist</h3>
-            <p style="color: #ccc; font-size: 0.9rem; margin-bottom: 15px; line-height: 1.4;">Er is een TMDB API-sleutel nodig om gegevens op te halen. Voer een sleutel in of wacht tot er automatisch een wordt gevonden.</p>
+            <p style="color: #ccc; font-size: 0.9rem; margin-bottom: 15px; line-height: 1.4;">Er is een TMDB API-sleutel nodig om gegevens op te halen. Voer een sleutel in of wacht tot er automatisch een wordt gevonden.<br>Tip: op <a href="https://www.themoviedb.org/settings/api" target="_blank" style="color: #E50914; text-decoration: underline;">themoviedb.org</a> vraag je gratis een eigen API-sleutel aan.</p>
             
             <div style="display: flex; gap: 8px; justify-content: center; margin-bottom: 15px; flex-wrap: wrap;">
-                <input type="text" id="manual-key-input" placeholder="Voer 32-cijferige API sleutel in..." 
+                <input type="text" id="manual-key-input" placeholder="Voer API-sleutel (32 hex-tekens) of v4-token in..." 
                     style="flex: 1; min-width: 260px; max-width: 320px; padding: 12px; border: 1px solid #555; background: #111; color: #fff; border-radius: 4px; font-size: 14px; outline: none;">
                 <button id="save-manual-key-btn" 
                     style="background: #E50914; color: #fff; border: none; padding: 12px 20px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 14px; transition: background 0.2s;">
@@ -906,12 +949,14 @@ function handleMissingKey() {
 
     const saveAction = () => {
         const key = manualInput.value.trim();
-        if (/^[a-f0-9]{32}$/i.test(key)) {
+        const isV3 = /^[a-f0-9]{32}$/i.test(key);
+        const isV4 = /^eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(key);
+        if (isV3 || isV4) {
             setApiKeyInStorage(key);
-            showToast("API Sleutel handmatig opgeslagen!");
+            showToast(isV4 ? "V4-token handmatig opgeslagen!" : "API Sleutel handmatig opgeslagen!");
             setTimeout(() => window.location.reload(), 800);
         } else {
-            showToast("Ongeldig formaat. Een TMDB API key bestaat uit 32 hexadecimale tekens.");
+            showToast("Ongeldig formaat: 32 hexadecimale tekens (v3 key) of een v4 read access token.");
         }
     };
 
