@@ -54,7 +54,6 @@ body.no-motion *,body.no-motion *::before,body.no-motion *::after{animation-dura
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E")}
 @keyframes breathe{to{transform:translateX(-50%) translateY(4vh);opacity:.75}}
 
-/* header lives at root level so it can rise above overlays in dice mode */
 #topbar{position:fixed;top:0;left:50%;transform:translateX(-50%);width:var(--appw);z-index:60;padding-top:var(--sat);
   background:rgba(11,12,17,.9);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid var(--line);transition:box-shadow .3s}
 #topbar.scrolled{box-shadow:0 10px 28px -16px rgba(0,0,0,.85)}
@@ -98,20 +97,25 @@ body:not([data-tab="home"]) #main{padding-top:calc(var(--head-min) + var(--sat) 
 .afchip button .ic{width:9px;height:9px}
 .af-clear{font-size:12px;font-weight:600;color:var(--faint);padding:5px 6px;text-decoration:underline;text-underline-offset:3px}
 
-.mtabs{position:relative;display:flex;gap:0;padding:0 12px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-.mtabs::-webkit-scrollbar{display:none}
-.mtab{position:relative;flex:1 1 0;min-width:max-content;padding:11px 10px 13px;font-size:13px;font-weight:600;color:var(--faint);
-  display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;transition:color .2s}
-.mtab .n{font-size:10.5px;font-weight:700;color:var(--dim);background:var(--sur3);border:1px solid var(--line2);padding:1px 7px;border-radius:8px;transition:all .2s}
+/* compact subtabs — always fit, never scroll sideways */
+.mtabs{position:relative;display:flex;padding:0 8px;border-bottom:1px solid var(--line);overflow:hidden}
+.mtab{position:relative;flex:1 1 0;min-width:0;padding:10px 2px 12px;font-size:clamp(11px,3.1vw,12.5px);font-weight:600;color:var(--faint);
+  display:flex;align-items:center;justify-content:center;gap:4px;transition:color .2s}
+.mtab .lbl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mtab .n{flex:none;font-size:9.5px;font-weight:700;color:var(--dim);background:var(--sur3);border:1px solid var(--line2);
+  padding:0 5px;line-height:15px;border-radius:7px;transition:all .2s}
 .mtab.on{color:var(--ink)}
 .mtab.on .n{color:#fff;background:var(--ind);border-color:transparent}
 .mtab:active{transform:scale(.96)}
 .mind{position:absolute;bottom:-1px;left:0;width:0;height:2px;border-radius:2px;background:var(--ind);transition:left .3s var(--ease),width .3s var(--ease)}
-.swipe-l{animation:swl .28s var(--ease)}
-.swipe-r{animation:swr .28s var(--ease)}
-@keyframes swl{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
-@keyframes swr{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
-#fav-content{padding-top:14px;min-height:52dvh}
+.mtabs.dragging .mind{transition:none}
+
+/* favorites pager — content follows the swipe */
+#fav-content{position:relative;overflow:hidden;transition:height .3s var(--ease);min-height:52dvh}
+#fav-content.dragging{transition:none}
+#fav-track{display:flex;align-items:flex-start;will-change:transform}
+#fav-track.anim{transition:transform .32s var(--ease)}
+.fpanel{flex:0 0 100%;min-width:0;padding-top:14px}
 
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:24px 12px;padding:0 16px}
 .card{min-width:0;cursor:pointer;contain:layout style;animation:cardin .32s var(--ease) backwards}
@@ -205,14 +209,12 @@ body:not([data-tab="home"]) #main{padding-top:calc(var(--head-min) + var(--sat) 
 .tabbtn:active{transform:scale(.92)}
 .tabbtn .ic{width:21px;height:21px}
 .tabbtn.on{color:var(--ind)}
-.tabbtn.on .tlbl{color:#fff}
 .tabbtn.on.favtab .ic,.tabbtn.on.watchtab .ic{fill:currentColor}
 .tabbtn .ic-fill{display:none}
 .tabbtn.on .ic-line{display:none}
 .tabbtn.on .ic-fill{display:block}
 .tbadge{position:absolute;top:0;right:calc(50% - 24px);min-width:15px;height:15px;padding:0 4px;border-radius:8px;font-size:9px;font-weight:700;
-  display:grid;place-items:center;color:#fff;background:var(--ind);transition:all .2s}
-.tabbtn.on .tbadge{background:#fff;color:var(--ind)}
+  display:grid;place-items:center;color:#fff;background:var(--ind)}
 
 .prow{display:flex;align-items:center;gap:12px;margin:0 16px 9px;padding:9px 11px;border-radius:var(--r-md);background:var(--sur);border:1px solid var(--line);cursor:pointer;transition:border-color .2s}
 .prow:hover{border-color:var(--line2)}
@@ -239,8 +241,10 @@ body:not([data-tab="home"]) #main{padding-top:calc(var(--head-min) + var(--sat) 
 .note{margin:0 16px 12px;padding:10px 13px;border-radius:var(--r-sm);font-size:12px;color:var(--dim);background:var(--sur);border:1px solid var(--line);display:flex;gap:9px;align-items:center}
 .note .ic{width:15px;height:15px;color:var(--info);flex:none}
 
-/* FAB — flat circle floating on a cast shadow */
-#fab-zone{position:fixed;bottom:calc(var(--tab-h) + var(--sab) + 16px);right:calc((100vw - var(--appw))/2 + 16px);z-index:140}
+/* FAB — flat circle at the right edge, slides down with the bar */
+#fab-zone{position:fixed;bottom:calc(var(--tab-h) + var(--sab) + 16px);right:calc((100vw - var(--appw))/2 + 16px);
+  z-index:140;transition:transform .3s var(--ease)}
+body.bar-away #fab-zone{transform:translateY(var(--tab-h))}
 #fab{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;color:#fff;border:0;background:var(--ind);
   box-shadow:0 16px 26px -12px rgba(0,0,0,.85),0 8px 14px -8px rgba(0,0,0,.6);
   transition:transform .18s var(--ease),box-shadow .25s var(--ease),background .2s}
@@ -511,7 +515,7 @@ body.bar-away #toasts{bottom:calc(var(--sab) + 16px)}
 
     <section id="view-favs" class="view hidden">
       <div id="fav-tabs" class="mtabs" role="tablist"><span class="mind" id="fav-ind"></span></div>
-      <div id="fav-content"></div>
+      <div id="fav-content"><div id="fav-track"></div></div>
     </section>
 
     <section id="view-watch" class="view hidden">
@@ -639,13 +643,13 @@ const obsCap=v=>Math.round(15000*Math.pow(80/15000,v/100));
 const KEYS=['41c122a2a49d6cadd953abd0df86d797','450e4f651e1c93e31383e20f8e731e5f'];
 let keyIdx=0;
 const IMG='https://image.tmdb.org/t/p/';
-const SKEY='filmclub:v10';
+const SKEY='filmclub:v11';
 const defFilters=()=>({rating:0,from:'',to:'',obscurity:0});
 const defStore=()=>({likes:{movies:{},people:{},genres:{},keywords:{},decades:{}},dislikes:{},hidden:{},watchlist:{},
   settings:{lang:null,motion:true,filters:defFilters()}});
 let S=defStore();
 try{
-  const raw=['filmclub:v10','filmclub:v9','filmclub:v8','filmclub:v7','filmclub:v6','filmclub:v5','filmclub:v4','filmclub:v3','filmclub:v2','filmclub:v1'].map(k=>localStorage.getItem(k)).find(Boolean);
+  const raw=['filmclub:v11','filmclub:v10','filmclub:v9','filmclub:v8','filmclub:v7','filmclub:v6','filmclub:v5','filmclub:v4','filmclub:v3','filmclub:v2','filmclub:v1'].map(k=>localStorage.getItem(k)).find(Boolean);
   if(raw){const p=JSON.parse(raw);const d=defStore();
     S={...d,...p,likes:{...d.likes,...(p.likes||{})},settings:{...d.settings,...(p.settings||{}),filters:{...d.filters,...((p.settings||{}).filters||{})}}};
     if(!S.hidden)S.hidden={};
@@ -1029,62 +1033,90 @@ async function searchLoad(){
   }finally{if(token===st.token)st.busy=false}
 }
 
-/* ---------------- favorites / watchlist ---------------- */
+/* ---------------- favorites pager ---------------- */
 const FAV_SEGS=[['movies','segMovies'],['people','segPeople'],['vibes','segVibes'],['hidden','segHidden']];
-let favSeg='movies';
+let favSeg='movies',suppressClick=false;
+const favIdx=()=>FAV_SEGS.findIndex(s=>s[0]===favSeg);
 function placeInd(tabsId,indId,btn){
   const ind=document.getElementById(indId);
   if(!ind||!btn)return;
   ind.style.left=btn.offsetLeft+'px';
   ind.style.width=btn.offsetWidth+'px';
 }
-function renderFavs(dir){
-  const counts={movies:Object.keys(S.likes.movies).length,people:Object.keys(S.likes.people).length,
-    vibes:Object.keys(S.likes.genres).length+Object.keys(S.likes.keywords).length+Object.keys(S.likes.decades).length,
-    hidden:Object.keys(S.hidden).length};
-  const tabs=$('#fav-tabs');
-  tabs.innerHTML=FAV_SEGS.map(([k,l])=>
-    `<button type="button" role="tab" aria-selected="${favSeg===k}" class="mtab${favSeg===k?' on':''}" data-action="fav-seg" data-seg="${k}">${esc(t(l))}<span class="n">${counts[k]}</span></button>`).join('')+
-    '<span class="mind" id="fav-ind"></span>';
-  const content=$('#fav-content');
-  content.innerHTML='';
-  if(favSeg==='movies'){
+function favPanelHTML(k){
+  if(k==='movies'){
     const arr=byAdded(S.likes.movies);
-    content.innerHTML=arr.length?`<div class="grid">${arr.map(m=>movieCard(m)).join('')}</div>`:emptyHTML('popcorn',t('emptyFavT'),t('emptyFavB'),true);
-  }else if(favSeg==='people'){
+    return arr.length?`<div class="grid">${arr.map(m=>movieCard(m)).join('')}</div>`:emptyHTML('popcorn',t('emptyFavT'),t('emptyFavB'),true);
+  }
+  if(k==='people'){
     const arr=Object.entries(S.likes.people).sort((a,b)=>(b[1].addedAt||0)-(a[1].addedAt||0));
-    content.innerHTML=arr.length?arr.map(([id,p])=>`<div class="prow" data-action="open-person" data-id="${id}" data-name="${esc(p.name)}" tabindex="0" role="button">
+    return arr.length?arr.map(([id,p])=>`<div class="prow" data-action="open-person" data-id="${id}" data-name="${esc(p.name)}" tabindex="0" role="button">
       ${avatarHTML(p.profile_path,p.name)}
       <div class="pinfo"><b>${esc(p.name)}</b><span>${esc(p.role==='director'?t('roleDirector'):p.role==='actor'?t('roleActor'):t('roleCrew'))}</span></div>
       <button type="button" class="heartbtn on" data-action="like-entity" data-kind="person" data-id="${id}" data-name="${esc(p.name)}" data-role="${esc(p.role||'')}" aria-pressed="true"><svg class="ic"><use href="#i-heart"/></svg></button>
       <svg class="ic" style="width:15px;color:var(--faint)"><use href="#i-chev"/></svg>
     </div>`).join(''):emptyHTML('i-person',t('emptyPeopleT'),t('emptyPeopleB'),true);
-  }else if(favSeg==='vibes'){
-    const gs=Object.entries(S.likes.genres),ks=Object.entries(S.likes.keywords),ds=Object.entries(S.likes.decades);
-    if(!gs.length&&!ks.length&&!ds.length)content.innerHTML=emptyHTML('i-spark',t('emptyVibesT'),t('emptyVibesB'),true);
-    else{
-      let html='';
-      if(gs.length)html+=`<div class="vgroup"><h4>${esc(t('genres'))}</h4><div class="chipwrap">${gs.map(([id,g])=>chipHTML('genre',id,g.name||genreMap[id]||id,true)).join('')}</div></div>`;
-      if(ks.length)html+=`<div class="vgroup"><h4>${esc(t('themes'))}</h4><div class="chipwrap">${ks.map(([id,k])=>chipHTML('keyword',id,k.name,true)).join('')}</div></div>`;
-      if(ds.length)html+=`<div class="vgroup"><h4>${esc(t('iEra'))}</h4><div class="chipwrap">${ds.map(([id])=>chipHTML('decade',id,decadeLabel(+id),true)).join('')}</div></div>`;
-      content.innerHTML=html;
-    }
-  }else{
-    const arr=byAdded(S.hidden);
-    content.innerHTML=arr.length?`<div class="note"><svg class="ic"><use href="#i-info"/></svg>${esc(t('hiddenNote'))}</div><div class="grid">${arr.map(m=>movieCard(m)).join('')}</div>`
-      :emptyHTML('i-eyeoff',t('emptyHiddenT'),t('emptyHiddenB'),false);
   }
-  if(dir){content.classList.remove('swipe-l','swipe-r');void content.offsetWidth;content.classList.add(dir>0?'swipe-l':'swipe-r')}
-  requestAnimationFrame(()=>placeInd('fav-tabs','fav-ind',tabs.querySelector('.mtab.on')));
+  if(k==='vibes'){
+    const gs=Object.entries(S.likes.genres),ks=Object.entries(S.likes.keywords),ds=Object.entries(S.likes.decades);
+    if(!gs.length&&!ks.length&&!ds.length)return emptyHTML('i-spark',t('emptyVibesT'),t('emptyVibesB'),true);
+    let html='';
+    if(gs.length)html+=`<div class="vgroup"><h4>${esc(t('genres'))}</h4><div class="chipwrap">${gs.map(([id,g])=>chipHTML('genre',id,g.name||genreMap[id]||id,true)).join('')}</div></div>`;
+    if(ks.length)html+=`<div class="vgroup"><h4>${esc(t('themes'))}</h4><div class="chipwrap">${ks.map(([id,k2])=>chipHTML('keyword',id,k2.name,true)).join('')}</div></div>`;
+    if(ds.length)html+=`<div class="vgroup"><h4>${esc(t('iEra'))}</h4><div class="chipwrap">${ds.map(([id])=>chipHTML('decade',id,decadeLabel(+id),true)).join('')}</div></div>`;
+    return html;
+  }
+  const arr=byAdded(S.hidden);
+  return arr.length?`<div class="note"><svg class="ic"><use href="#i-info"/></svg>${esc(t('hiddenNote'))}</div><div class="grid">${arr.map(m=>movieCard(m)).join('')}</div>`
+    :emptyHTML('i-eyeoff',t('emptyHiddenT'),t('emptyHiddenB'),false);
 }
-function setFavSeg(seg,dir){
+function renderFavs(){
+  const counts={movies:Object.keys(S.likes.movies).length,people:Object.keys(S.likes.people).length,
+    vibes:Object.keys(S.likes.genres).length+Object.keys(S.likes.keywords).length+Object.keys(S.likes.decades).length,
+    hidden:Object.keys(S.hidden).length};
+  $('#fav-tabs').innerHTML=FAV_SEGS.map(([k,l])=>
+    `<button type="button" role="tab" aria-selected="${favSeg===k}" class="mtab${favSeg===k?' on':''}" data-action="fav-seg" data-seg="${k}"><span class="lbl">${esc(t(l))}</span><span class="n">${counts[k]}</span></button>`).join('')+
+    '<span class="mind" id="fav-ind"></span>';
+  $('#fav-track').innerHTML=FAV_SEGS.map(([k])=>`<div class="fpanel" data-seg="${k}">${favPanelHTML(k)}</div>`).join('');
+  requestAnimationFrame(()=>applyPager(false));
+}
+function applyPager(animate){
+  const vp=$('#fav-content'),track=$('#fav-track');
+  if(!vp||!track)return;
+  vp.classList.remove('dragging');$('#fav-tabs').classList.remove('dragging');
+  const W=vp.clientWidth||window.innerWidth;
+  const i=favIdx();
+  track.classList.toggle('anim',!!animate);
+  track.style.transform=`translate3d(${-i*W}px,0,0)`;
+  const panel=track.children[i];
+  vp.style.height=(panel?panel.offsetHeight:0)+'px';
+  const tabs=$$('#fav-tabs .mtab');
+  tabs.forEach((b,j)=>{b.classList.toggle('on',j===i);b.setAttribute('aria-selected',j===i)});
+  placeInd('fav-tabs','fav-ind',tabs[i]);
+}
+function setFavSeg(seg){
   if(seg===favSeg)return;
-  favSeg=seg;renderFavs(dir);vibe(6);
+  favSeg=seg;applyPager(true);vibe(6);
 }
-function stepFavSeg(dir){
-  const i=FAV_SEGS.findIndex(s=>s[0]===favSeg);
-  const n=clampN(i+dir,0,FAV_SEGS.length-1);
-  if(n!==i)setFavSeg(FAV_SEGS[n][0],dir);
+function paintDrag(dx){
+  const vp=$('#fav-content'),track=$('#fav-track'),tabsWrap=$('#fav-tabs');
+  const W=vp.clientWidth||window.innerWidth,i=favIdx();
+  const ni=clampN(i+(dx<0?1:-1),0,FAV_SEGS.length-1);
+  let eff=dx;
+  if((i===0&&dx>0)||(i===FAV_SEGS.length-1&&dx<0))eff=dx*.32;
+  vp.classList.add('dragging');tabsWrap.classList.add('dragging');track.classList.remove('anim');
+  track.style.transform=`translate3d(${-i*W+eff}px,0,0)`;
+  const f=clampN(Math.abs(eff)/W,0,1);
+  const panels=track.children;
+  const hCur=panels[i]?panels[i].offsetHeight:0,hNext=panels[ni]?panels[ni].offsetHeight:hCur;
+  vp.style.height=(hCur+(hNext-hCur)*f)+'px';
+  const tabs=$$('#fav-tabs .mtab'),a=tabs[i],b=tabs[ni],ind=$('#fav-ind');
+  if(a&&b&&ind){
+    ind.style.left=(a.offsetLeft+(b.offsetLeft-a.offsetLeft)*f)+'px';
+    ind.style.width=(a.offsetWidth+(b.offsetWidth-a.offsetWidth)*f)+'px';
+    const active=f>.5?ni:i;
+    tabs.forEach((el,j)=>el.classList.toggle('on',j===active));
+  }
 }
 function renderWatch(){
   const arr=byAdded(S.watchlist);
@@ -1486,8 +1518,8 @@ function renderSheet(el){
   <div class="sheet">
     <div class="shandle"><i></i></div>
     <div class="mtabs" id="sheet-tabs" role="tablist">
-      <button type="button" role="tab" class="mtab${sheetTab==='filters'?' on':''}" data-action="sheet-tab" data-tab="filters" aria-selected="${sheetTab==='filters'}">${esc(t('filters'))}</button>
-      <button type="button" role="tab" class="mtab${sheetTab==='settings'?' on':''}" data-action="sheet-tab" data-tab="settings" aria-selected="${sheetTab==='settings'}">${esc(t('settings'))}</button>
+      <button type="button" role="tab" class="mtab${sheetTab==='filters'?' on':''}" data-action="sheet-tab" data-tab="filters" aria-selected="${sheetTab==='filters'}"><span class="lbl">${esc(t('filters'))}</span></button>
+      <button type="button" role="tab" class="mtab${sheetTab==='settings'?' on':''}" data-action="sheet-tab" data-tab="settings" aria-selected="${sheetTab==='settings'}"><span class="lbl">${esc(t('settings'))}</span></button>
       <span class="mind" id="sheet-ind"></span>
     </div>
     <div class="sbody">
@@ -1720,7 +1752,7 @@ function switchTab(tab,fromRoute){
   lastWinScroll=window.scrollY;
   setTabbar(true);setSearch(true);
   syncUI();
-  if(tab==='favs')requestAnimationFrame(()=>placeInd('fav-tabs','fav-ind',$('#fav-tabs .mtab.on')));
+  if(tab==='favs')requestAnimationFrame(()=>applyPager(false));
 }
 function applyStaticI18n(){
   document.documentElement.lang=LANG;
@@ -1846,7 +1878,7 @@ const ACTIONS={
       delete S.hidden[id];commit();scheduleRebuild();restoreCards(removed);
     }});
     const top=overlayStack[overlayStack.length-1];
-    if(top&&top.desc.type==='random'&&+top.desc.id===id)ACTIONS.suggest($('#fab'));
+    if(top&&top.desc.type==='random'&&+top.desc.id===id)ACTIONS.suggest();
   }
 },
 'watch-movie':(el,e)=>{
@@ -1882,10 +1914,7 @@ const ACTIONS={
 'search-retry':()=>searchLoad(),
 'search-clear':()=>exitSearch(),
 'to-top':()=>window.scrollTo({top:0,behavior:'smooth'}),
-'fav-seg':el=>{
-  const i=FAV_SEGS.findIndex(s=>s[0]===favSeg),n=FAV_SEGS.findIndex(s=>s[0]===el.dataset.seg);
-  setFavSeg(el.dataset.seg,n>i?1:-1);
-},
+'fav-seg':el=>setFavSeg(el.dataset.seg),
 'suggest':async()=>{
   const fab=$('#fab');
   if(fab._busy)return;
@@ -1956,13 +1985,14 @@ const ACTIONS={
 'set-lang':el=>setLang(el.dataset.lang)
 };
 document.addEventListener('click',e=>{
+  if(suppressClick){e.stopPropagation();e.preventDefault();suppressClick=false;return}
   const ov=e.target.closest('[data-ovw],[data-bio]');
   if(ov){toggleClamp(ov);return}
   const el=e.target.closest('[data-action]');
   if(!el)return;
   const fn=ACTIONS[el.dataset.action];
   if(fn)fn(el,e);
-});
+},true);
 document.addEventListener('input',e=>{
   const el=e.target.closest('[data-input]');
   if(!el||!sheetPending)return;
@@ -1971,11 +2001,11 @@ document.addEventListener('input',e=>{
   if(ov&&ov.desc.type==='sheet')syncSheetUI(ov.el);
 });
 
-/* ---------------- horizontal swipe ---------------- */
+/* ---------------- gestures: favorites pager (drag-follow) + sheet tabs ---------------- */
 (function(){
-  let sx=0,sy=0,st=0,mode=null;
+  let sx=0,sy=0,st=0,mode=null,lock=null,dx=0;
   document.addEventListener('touchstart',e=>{
-    mode=null;
+    mode=null;lock=null;dx=0;
     if(e.touches.length!==1)return;
     const top=overlayStack[overlayStack.length-1];
     if(top&&top.desc.type==='sheet'){
@@ -1987,16 +2017,45 @@ document.addEventListener('input',e=>{
     }else return;
     const t2=e.touches[0];sx=t2.clientX;sy=t2.clientY;st=Date.now();
   },{passive:true});
-  document.addEventListener('touchend',e=>{
+  document.addEventListener('touchmove',e=>{
+    if(!mode||e.touches.length!==1)return;
+    const t2=e.touches[0];
+    const mx=t2.clientX-sx,my=t2.clientY-sy;
+    if(!lock){
+      if(Math.abs(mx)>10&&Math.abs(mx)>Math.abs(my)*1.2)lock='x';
+      else if(Math.abs(my)>10){mode=null;return}
+      else return;
+    }
+    if(mode!=='favs')return;
+    e.preventDefault();
+    dx=mx;paintDrag(dx);
+  },{passive:false});
+  const finish=e=>{
     if(!mode)return;
-    const m=mode;mode=null;
-    const t2=e.changedTouches[0];
-    const dx=t2.clientX-sx,dy=t2.clientY-sy;
-    if(Date.now()-st>700)return;
-    if(!(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.6))return;
-    if(m==='favs')stepFavSeg(dx<0?1:-1);
-    else setSheetTab(dx<0?'settings':'filters');
-  },{passive:true});
+    const m=mode,wasX=lock==='x';mode=null;lock=null;
+    const t2=e.changedTouches?e.changedTouches[0]:null;
+    const fdx=t2?t2.clientX-sx:dx,fdy=t2?t2.clientY-sy:0;
+    if(m==='favs'){
+      const vp=$('#fav-content'),W=vp.clientWidth||window.innerWidth;
+      const i=favIdx();
+      if(!wasX){applyPager(false);return}
+      const fast=Math.abs(dx)>40&&Date.now()-st<260;
+      let dir=0;
+      const th=Math.max(46,W*.2);
+      if(dx<-th||(fast&&dx<-24))dir=1;
+      else if(dx>th||(fast&&dx>24))dir=-1;
+      const n=clampN(i+dir,0,FAV_SEGS.length-1);
+      if(n!==i){favSeg=FAV_SEGS[n][0];vibe(6)}
+      if(Math.abs(dx)>12){suppressClick=true;setTimeout(()=>{suppressClick=false},420)}
+      applyPager(true);
+    }else if(m==='sheet'){
+      if(!wasX&&!(Math.abs(fdx)>55&&Math.abs(fdx)>Math.abs(fdy)*1.6))return;
+      if(Date.now()-st>700)return;
+      if(Math.abs(fdx)>55&&Math.abs(fdx)>Math.abs(fdy)*1.6)setSheetTab(fdx<0?'settings':'filters');
+    }
+  };
+  document.addEventListener('touchend',finish,{passive:true});
+  document.addEventListener('touchcancel',()=>{if(mode==='favs')applyPager(true);mode=null;lock=null},{passive:true});
 })();
 
 /* ---------------- search wiring ---------------- */
@@ -2014,7 +2073,7 @@ searchInput.addEventListener('focus',()=>setSearch(true));
 /* ---------------- boot ---------------- */
 window.addEventListener('scroll',windowScroll,{passive:true});
 window.addEventListener('resize',()=>{
-  if(activeTab==='favs')placeInd('fav-tabs','fav-ind',$('#fav-tabs .mtab.on'));
+  if(activeTab==='favs')applyPager(false);
   const ov=overlayStack[overlayStack.length-1];
   if(ov&&ov.desc.type==='sheet'){syncSheetUI(ov.el);placeInd('sheet-tabs','sheet-ind',ov.el.querySelector('.mtab.on'))}
 });
@@ -2031,7 +2090,7 @@ window.addEventListener('online',()=>{if(feedSession&&!$('#feed-error').classLis
   if(history.state&&history.state.overlays&&history.state.overlays.length)syncOverlays(history.state.overlays);
   syncUI();
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{
-    if(activeTab==='favs')placeInd('fav-tabs','fav-ind',$('#fav-tabs .mtab.on'));
+    if(activeTab==='favs')applyPager(false);
   });
 })();
 </script>
