@@ -494,61 +494,93 @@ window.history.pushState({ query: currentQuery }, '', newUrl);
 fetchAndDisplayContent();
 }
 
+// --- Filter voor persoon-credits: alleen films en "echte" series ---
+// TMDB tv-genre-id's: 10767 = Talk, 10763 = News, 10764 = Reality
+const NON_SERIES_GENRES = [10767, 10763, 10764];
+// Genres die op een verhalende (gescripte) serie wijzen (incl. Soap 10766)
+const SCRIPTED_GENRES = [10759, 16, 35, 80, 18, 10751, 10762, 9648, 10765, 10766, 10768, 37];
+const SELF_CHARACTER = /^(self|himself|herself|zichzelf)\b/i;
+
+function isMovieOrRealSeries(item) {
+    if (item.media_type === 'movie') return true;   // films altijd tonen
+    if (item.media_type !== 'tv') return false;
+
+    const genres = item.genre_ids || [];
+
+    // 1) Talkshows, nieuws- en realityprogramma's eruit
+    //    (TMDB bundelt gast-afleveringen per programma, dus dit verwijdert
+    //     ook alle losse talkshow-afleveringvermeldingen in één keer)
+    if (genres.some(g => NON_SERIES_GENRES.includes(g))) return false;
+
+    // 2) Gastoptredens als "zichzelf" in programma's zonder verhalend genre
+    //    (specials, awardshows, quiz/panelprogramma's zonder correcte tags)
+    if (SELF_CHARACTER.test((item.character || '').trim()) &&
+        !genres.some(g => SCRIPTED_GENRES.includes(g))) return false;
+
+    return true;
+}
+
 async function fetchPersonCredits(personId, personName) {
-resultsContainer.style.display = 'grid';
-detailPage.style.display = 'none';
-resultsContainer.innerHTML = '<p class="message">Titels laden...</p>';
-currentQuery = '';
-currentPersonId = personId;
-currentPage = 1;
-hasMorePages = false;
-lastListScrollPosition = 0;
+    resultsContainer.style.display = 'grid';
+    detailPage.style.display = 'none';
+    resultsContainer.innerHTML = '<p class="message">Titels laden...</p>';
+    currentQuery = '';
+    currentPersonId = personId;
+    currentPage = 1;
+    hasMorePages = false;
+    lastListScrollPosition = 0;
 
-const newUrl = `?person_id=${personId}`;
-window.history.pushState({ person_id: personId, person_name: personName }, '', newUrl);
+    const newUrl = `?person_id=${personId}`;
+    window.history.pushState({ person_id: personId, person_name: personName }, '', newUrl);
 
-try {
-if (!personName || personName === 'Persoon') {
-try {
-const personData = await fetchFromApi(`person/${personId}`);
-personName = personData.name;
-window.history.replaceState({ person_id: personId, person_name: personName }, '', newUrl);
-} catch (e) {
-personName = 'Onbekend';
-}
-}
+    try {
+        if (!personName || personName === 'Persoon') {
+            try {
+                const personData = await fetchFromApi(`person/${personId}`);
+                personName = personData.name;
+                window.history.replaceState({ person_id: personId, person_name: personName }, '', newUrl);
+            } catch (e) {
+                personName = 'Onbekend';
+            }
+        }
 
-const data = await fetchFromApi(`person/${personId}/combined_credits`);
-resultsContainer.innerHTML = '';
+        const data = await fetchFromApi(`person/${personId}/combined_credits`);
+        resultsContainer.innerHTML = '';
 
-if (data.cast && data.cast.length > 0) {
-const header = document.createElement('h2');
-header.className = 'results-header';
-header.textContent = `Titels met ${personName}`;
-resultsContainer.appendChild(header);
+        // Alleen films en daadwerkelijke series (geen talkshows/nieuws/reality)
+        const cast = (data.cast || []).filter(isMovieOrRealSeries);
 
-const uniqueItems = [];
-const map = new Map();
-data.cast.forEach(item => {
-if(!map.has(item.id)) {
-map.set(item.id, true);
-uniqueItems.push(item);
-}
-});
-uniqueItems.sort((a, b) => b.popularity - a.popularity);
-displayContent(uniqueItems);
-} else {
-resultsContainer.innerHTML = '<p class="message">Geen titels gevonden voor deze persoon.</p>';
-}
-} catch (error) {
-if (error.message === "Ongeldige API sleutel") handleMissingKey();
-else {
-const msg = document.createElement('p');
-msg.className = 'message';
-msg.textContent = error.message;
-resultsContainer.appendChild(msg);
-}
-}
+        // Dubbele vermeldingen samenvoegen (per media_type, zodat een film en
+        // serie met toevallig hetzelfde id elkaar niet wegfilteren)
+        const seen = new Map();
+        const uniqueItems = [];
+        cast.forEach(item => {
+            const key = `${item.media_type}-${item.id}`;
+            if (!seen.has(key)) {
+                seen.set(key, true);
+                uniqueItems.push(item);
+            }
+        });
+        uniqueItems.sort((a, b) => (b.popularity || 0) - (a.popularity || 0));
+
+        if (uniqueItems.length > 0) {
+            const header = document.createElement('h2');
+            header.className = 'results-header';
+            header.textContent = `Titels met ${personName}`;
+            resultsContainer.appendChild(header);
+            displayContent(uniqueItems);
+        } else {
+            resultsContainer.innerHTML = '<p class="message">Geen films of tv-series gevonden voor deze persoon.</p>';
+        }
+    } catch (error) {
+        if (error.message === "Ongeldige API sleutel") handleMissingKey();
+        else {
+            const msg = document.createElement('p');
+            msg.className = 'message';
+            msg.textContent = error.message;
+            resultsContainer.appendChild(msg);
+        }
+    }
 }
 
 async function fetchAndDisplayContent() {
