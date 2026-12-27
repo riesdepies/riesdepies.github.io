@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0B0C11">
 <meta name="color-scheme" content="dark">
-<meta name="generator" content="Filmclub TV · FC-PATCH v14">
+<meta name="generator" content="Filmclub TV · FC-PATCH v15">
 <title>Filmclub TV — Samen kiezen</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -22,7 +22,7 @@ html body.tv-mode { position: fixed; inset: 0; width: 100%; height: 100%; displa
 #stage .brand-name { font-size: 44px; letter-spacing: -.4px; }
 #stage .brand-sub { font-size: 17px; letter-spacing: 1.4px; padding: 4px 14px; border-radius: 10px; }
 #stage .tv-code-pill { font-family: var(--font-display); font-size: 36px; font-weight: 700; letter-spacing: 9px; color: var(--ind); background: rgba(124,106,242,.12); border: 1px solid rgba(124,106,242,.42); padding: 6px 28px; border-radius: 16px; }
-#stage .tv-qrchip { display: inline-flex; align-items: center; gap: 10px; font-size: 24px; font-weight: 700; color: var(--ind); background: var(--ind-soft); border: 1px solid rgba(124,106,242,.45); padding: 9px 22px; border-radius: 999px; }
+#stage .tv-qrchip { display: inline-flex; align-items: center; gap: 10px; font-size: 24px; font-weight: 700; color: var(--ind); background: var(--ind-soft); border: 1px solid rgba(124,106,242,.45); padding: 9px 22px; border-radius: 999px; transition: box-shadow .16s var(--ease), border-color .16s var(--ease); }
 #stage .tv-qrchip .ic { width: 24px; height: 24px; }
 #stage .tv-chips { display: flex; gap: 14px; margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
 #stage .tv-chip { display: inline-flex; align-items: center; gap: 12px; background: var(--sur); border: 1px solid var(--line2); padding: 9px 22px 9px 12px; border-radius: 999px; font-size: 25px; font-weight: 600; }
@@ -63,7 +63,7 @@ html body.tv-mode { position: fixed; inset: 0; width: 100%; height: 100%; displa
 #stage .tv-joinside .tv-qr-card { padding: 22px; border-radius: 24px; }
 #stage .tv-side-code { font-family: var(--font-display); font-size: 46px; font-weight: 700; letter-spacing: 10px; color: var(--ink); }
 #stage .tv-clubbtn { display: inline-flex; align-items: center; justify-content: center; gap: 14px; width: 100%; background: var(--green); color: #06281A; font-weight: 700; font-size: 30px; padding: 22px 20px; border-radius: 18px; border: 3px solid transparent; box-shadow: 0 18px 40px -16px rgba(61,214,140,.55); transition: all .16s var(--ease); }
-#stage .tv-clubbtn:hover, #stage .tv-clubbtn:focus { border-color: #fff; }
+#stage .tv-clubbtn:hover { border-color: rgba(255,255,255,.6); }
 #stage .tv-clubbtn .ic { width: 30px; height: 30px; }
 #stage .tv-sidehint { display: inline-flex; align-items: center; gap: 9px; color: var(--faint); font-size: 21px; }
 #stage .tv-sidehint .ic { width: 19px; height: 19px; }
@@ -71,6 +71,26 @@ html body.tv-mode { position: fixed; inset: 0; width: 100%; height: 100%; displa
 #stage .tv-joinside.compact .tv-side-code,
 #stage .tv-joinside.compact .tv-sidehint { display: none; }
 #stage .tv-joinside.compact .tv-clubbtn { font-size: 26px; padding: 16px 18px; }
+
+/* FC-PATCH v15 — D-pad focusmodel: rail ↔ club-knop ↔ QR-chip */
+#stage.f-club .tv-clubbtn,
+#stage .tv-clubbtn:focus-visible {
+  border-color: #fff;
+  transform: scale(1.04);
+  box-shadow: 0 0 0 7px rgba(61,214,140,.32), 0 18px 40px -16px rgba(61,214,140,.6);
+}
+#stage.f-qr .tv-qrchip,
+#stage .tv-qrchip:focus-visible {
+  border-color: #fff;
+  box-shadow: 0 0 0 6px rgba(124,106,242,.32);
+}
+#stage.f-club .tv-poster.sel,
+#stage.f-qr .tv-poster.sel { transform: none; }
+#stage.f-club .tv-poster.sel .tv-poster-frame,
+#stage.f-qr .tv-poster.sel .tv-poster-frame {
+  border-color: var(--line2);
+  box-shadow: 0 21px 51px -21px rgba(0,0,0,.85);
+}
 
 #stage .tv-rail-wrap { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; justify-content: center; }
 #stage .tv-rail-head { flex: none; display: flex; align-items: baseline; gap: 26px; padding: 0 0 18px; }
@@ -204,14 +224,18 @@ const $ = s => document.querySelector(s);
 let code = null, session = null, profs = {}, unsubs = {}, unSession = null;
 let ranked = [], sel = 0, detail = null, trailerKey = null;
 let pushTimer = null, lastProps = '', bootFailed = false, lastRowKey = '';
+/* FC-PATCH v15 — focuszone voor de afstandsbediening: 'rail' | 'club' | 'qr' */
+let focus = 'rail', lastRankLen = 0, lockBusy = false;
 $('#clubbtn').innerHTML = icon('check') + '<span>Club compleet</span>';
-$('#sidehint').innerHTML = icon('play', 'icf') + '<span>op de remote kan ook</span>';
+$('#sidehint').innerHTML = icon('chevLeft') + '<span>vanaf de films · OK = club compleet</span>';
 $('#qrchip').innerHTML = icon('scan') + '<span>QR</span>';
 $('#keyhint').innerHTML = '<span class="kbd">' + icon('chevLeft') + icon('chevRight') + '</span><span class="kbd">OK</span><span class="kbd">BACK</span>';
 $('#clubbtn').addEventListener('click', () => setClub(true));
 $('#qrchip').addEventListener('click', () => setClub(false));
+$('#clubbtn').addEventListener('focus', () => { focus = 'club'; paintFocus(); });
+$('#qrchip').addEventListener('focus', () => { focus = 'qr'; paintFocus(); });
 async function boot() {
-bootFailed = false;
+bootFailed = false; lockBusy = false; focus = 'rail'; lastRankLen = 0;
 if (unSession) { try { unSession(); } catch (_) {} unSession = null; }
 for (const u in unsubs) { try { unsubs[u](); } catch (_) {} }
 unsubs = {}; profs = {}; session = null; ranked = []; sel = 0; lastRowKey = '';
@@ -297,6 +321,16 @@ render();
 maybeLock(ps);
 scheduleProps();
 }
+/* FC-PATCH v15 — zichtbare focus voor de remote; echte DOM-focus op de knoppen */
+function paintFocus() {
+const st = $('#stage');
+st.classList.toggle('f-club', focus === 'club');
+st.classList.toggle('f-qr', focus === 'qr');
+st.classList.toggle('f-rail', focus === 'rail');
+const target = focus === 'club' ? $('#clubbtn') : focus === 'qr' ? $('#qrchip') : null;
+if (target) { try { target.focus({ preventScroll: true }); } catch (_) { try { target.focus(); } catch (__) {} } }
+else if (document.activeElement && document.activeElement !== document.body) { try { document.activeElement.blur(); } catch (_) {} }
+}
 function render() {
 const n = partCount();
 const ready = !!(session && session.clubReady);
@@ -304,6 +338,14 @@ $('#wait').classList.toggle('hidden', n > 0);
 $('#main').classList.toggle('hidden', n === 0);
 $('#joinside').classList.toggle('hidden', ready);
 $('#qrchip').classList.toggle('hidden', !(ready && n > 0));
+const sideVisible = n > 0 && !ready;
+const qrVisible = n > 0 && ready;
+if (lastRankLen === 0 && ranked.length > 0) focus = 'rail';
+lastRankLen = ranked.length;
+if (!ranked.length) focus = sideVisible ? 'club' : qrVisible ? 'qr' : 'rail';
+else if (focus === 'club' && !sideVisible) focus = qrVisible ? 'qr' : 'rail';
+else if (focus === 'qr' && !qrVisible) focus = sideVisible ? 'club' : 'rail';
+paintFocus();
 renderChips();
 renderRow();
 }
@@ -335,24 +377,39 @@ return '<div class="tv-poster' + (i === sel ? ' sel' : '') + '" data-i="' + i + 
 (m.p ? '<img src="' + FC.IMG(m.p, 'w342') + '" alt="' + FC.esc(m.t) + '">' : '<div class="tv-poster-ph">' + icon('film') + '<span>' + FC.esc(m.t) + '</span></div>') +
 '<div class="tv-rank">' + (i + 1) + '</div>' +
 '<div class="tv-match">' + FC.pct(m.consensus) + '%</div>' +
-(vc ? '<div class="tv-votes">' + icon('thumbUp') + '<span>' + vc + '/' + n + '</span>' : '') +
+(vc ? '<div class="tv-votes">' + icon('thumbUp') + '<span>' + vc + '/' + n + '</span></div>' : '') +
 '</div><b class="tv-poster-title">' + FC.esc(m.t) + '</b>' +
 '<span class="tv-poster-meta">' + (m.y || '') + (m.v ? '<span class="mstar">' + icon('star', 'icf') + m.v.toFixed(1) + '</span>' : '') + '</span></div>';
 }).join('') : '<div class="tv-empty">' + icon('bookmark') + '<span>Nog geen films — voeg ze toe op je telefoon.</span></div>';
 document.querySelectorAll('.tv-poster').forEach(el => el.addEventListener('click', () => {
+focus = 'rail'; paintFocus();
 sel = +el.dataset.i; lastRowKey = ''; renderRow(); openDetail(ranked[sel]);
 }));
 const act = document.querySelector('.tv-poster.sel');
 if (act) act.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
 }
-function maybeLock(ps) {
-if (!session || session.state === 'locked') return;
+/* FC-PATCH v15 — lock ook met 1 deelnemer, en ook als de film buiten de
+   watchlist-pool valt (groepssuggestie via discover): haal hem dan bij TMDB op. */
+async function maybeLock(ps) {
+if (!session || session.state === 'locked' || lockBusy) return;
 const parts = Object.values(session.participants || {});
 if (!parts.length) return;
 const v = parts[0].vote;
 if (!v || !parts.every(p => String(p.vote) === String(v))) return;
-const m = ranked.find(x => String(x.id) === String(v)) || FC.buildPool(ps).find(x => String(x.id) === String(v));
-if (m) FC.hostSet(code, { state: 'locked', lockedMovie: { id: m.id, t: m.t, p: m.p, y: m.y, v: m.v } }).catch(() => {});
+let m = ranked.find(x => String(x.id) === String(v)) || FC.buildPool(ps).find(x => String(x.id) === String(v));
+if (!m) {
+lockBusy = true;
+try {
+let d = await FC.tmdb('movie/' + v, {}, { lang: 'nl-NL' });
+if (!d || !d.title) d = await FC.tmdb('movie/' + v, {}, { lang: 'en-US' });
+m = { id: d.id, t: d.title, p: d.poster_path, y: +(d.release_date || '').slice(0, 4) || 0, v: d.vote_average || 0 };
+} catch (_) {
+m = { id: +v, t: 'Film ' + v, p: '', y: 0, v: 0 };
+} finally { lockBusy = false; }
+const now = Object.values((session && session.participants) || {});
+if (!session || session.state === 'locked' || !now.length || !now.every(p => String(p.vote) === String(v))) return;
+}
+FC.hostSet(code, { state: 'locked', lockedMovie: { id: m.id, t: m.t, p: m.p, y: m.y, v: m.v } }).catch(() => {});
 }
 function scheduleProps() {
 clearTimeout(pushTimer);
@@ -398,7 +455,7 @@ trailerKey = t ? t.key : null;
 if (detail === m) paint();
 } catch (_) { ov = 'Beschrijving niet beschikbaar.'; if (detail === m) paint(); }
 }
-function closeDetail() { detail = null; $('#detail').classList.add('hidden'); }
+function closeDetail() { detail = null; $('#detail').classList.add('hidden'); paintFocus(); }
 function openTrailer() {
 if (!trailerKey) return;
 const u = 'https://www.youtube.com/watch?v=' + trailerKey;
@@ -415,6 +472,7 @@ $('#locked').innerHTML =
 '<div class="tv-locked-hint">BACK = nieuwe ronde</div>';
 $('#locked').classList.remove('hidden');
 }
+/* FC-PATCH v15 — ruimtelijke D-pad navigatie incl. club-knop en QR-chip */
 window.tvKey = k => {
 if (bootFailed && (k === 'ENTER' || k === 'PLAY')) { boot(); return; }
 if (session && session.state === 'locked') { if (k === 'BACK') FC.resetRound(code).catch(() => {}); return; }
@@ -424,11 +482,29 @@ else if (k === 'ENTER' || k === 'PLAY') { if (trailerKey) openTrailer(); }
 return;
 }
 if (k === 'PLAY') { setClub(!(session && session.clubReady)); return; }
-if (!ranked.length) { if (k === 'BACK' && window.TvBridge && window.TvBridge.exitApp) window.TvBridge.exitApp(); return; }
-if (k === 'LEFT' || k === 'UP') sel = (sel + ranked.length - 1) % ranked.length;
+const sideVisible = !$('#joinside').classList.contains('hidden') && !$('#main').classList.contains('hidden');
+const qrVisible = !$('#qrchip').classList.contains('hidden');
+const exit = () => { if (window.TvBridge && window.TvBridge.exitApp) window.TvBridge.exitApp(); };
+if (!ranked.length) {
+if (k === 'ENTER') { if (focus === 'club') setClub(true); else if (focus === 'qr') setClub(false); return; }
+if (k === 'BACK') { exit(); return; }
+if (k === 'LEFT' || k === 'UP') { focus = sideVisible ? 'club' : qrVisible ? 'qr' : 'rail'; paintFocus(); return; }
+if (k === 'RIGHT' || k === 'DOWN') { focus = 'rail'; paintFocus(); return; }
+return;
+}
+if (focus === 'club' || focus === 'qr') {
+if (k === 'ENTER') { setClub(focus === 'club'); return; }
+if (k === 'RIGHT' || k === 'DOWN' || k === 'UP') { focus = 'rail'; paintFocus(); return; }
+if (k === 'BACK') { exit(); return; }
+return;
+}
+if (k === 'LEFT' || k === 'UP') {
+if (sel === 0 && (sideVisible || qrVisible)) { focus = sideVisible ? 'club' : 'qr'; paintFocus(); return; }
+sel = (sel + ranked.length - 1) % ranked.length;
+}
 else if (k === 'RIGHT' || k === 'DOWN') sel = (sel + 1) % ranked.length;
 else if (k === 'ENTER') { openDetail(ranked[sel]); return; }
-else if (k === 'BACK') { if (window.TvBridge && window.TvBridge.exitApp) window.TvBridge.exitApp(); return; }
+else if (k === 'BACK') { exit(); return; }
 renderRow();
 };
 document.addEventListener('keydown', e => {
