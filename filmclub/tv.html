@@ -108,6 +108,18 @@ html body.tv-mode { position: fixed; inset: 0; width: 100%; height: 100%; displa
 #stage .tv-locked-meta .ic { width: 27px; height: 27px; color: var(--star); }
 #stage .tv-locked-hint { color: var(--faint); font-size: 25px; margin-top: 32px; }
 </style>
+<style>
+/* FC-PATCH v13 — TV layout voor grote QR */
+#stage .tv-wait { gap: 60px; padding: 10px 72px 44px; }
+#stage .tv-qr-card { padding: 24px; }
+#stage .tv-main { gap: 48px; }
+#stage .tv-wait-copy h1 { font-size: 70px; }
+#stage .tv-big-code { font-size: 96px; letter-spacing: 16px; }
+#stage .tv-joinside.compact { gap: 14px; }
+#stage .tv-joinside.compact .tv-side-code,
+#stage .tv-joinside.compact .tv-sidehint { display: none; }
+#stage .tv-joinside.compact .tv-clubbtn { font-size: 26px; padding: 16px 18px; }
+</style>
 </head>
 <body class="tv-mode">
 <div id="bg" aria-hidden="true"><div class="glow"></div><div class="grain"></div></div>
@@ -161,6 +173,8 @@ var vv = window.visualViewport;
 var w = Math.max(1, Math.round(vv && vv.width ? vv.width : (window.innerWidth || document.documentElement.clientWidth)));
 var h = Math.max(1, Math.round(vv && vv.height ? vv.height : (window.innerHeight || document.documentElement.clientHeight)));
 var s = Math.min(w / W, h / H);
+window.tvScale = s;
+if (window.tvQRRefresh) window.tvQRRefresh();
 var st = document.getElementById('stage');
 if (!st) return;
 st.style.transform = 'translate(' + ((w - W * s) / 2) + 'px,' + ((h - H * s) / 2) + 'px) scale(' + s + ')';
@@ -205,8 +219,10 @@ $('#bigcode').textContent = code;
 $('#sidecode').textContent = code;
 const url = FC.cfg.baseUrl + '/site.html?code=' + code;
 $('#joinurl').textContent = url.replace('https://', '');
-makeQR($('#qr'), url, 400);
-makeQR($('#qr2'), url, 264);
+qrUrl = url;
+makeQR($('#qr'), url, tvQrSize(540));
+makeQR($('#qr2'), url, tvQrSize(540));
+tvApplyQrSize();
 unSession = FC.watchSession(code, onSession, e => setStatus('Verbindingsfout — druk OK', true));
 setStatus('');
 } catch (e) {
@@ -220,6 +236,28 @@ el.textContent = msg || '';
 el.classList.toggle('error', !!err);
 el.onclick = err ? () => boot() : null;
 }
+/* FC-PATCH v13 — QR ≥ 50% van de schermhoogte, ook bij resize */
+function tvQrSize(minStage) {
+const vh = Math.max(window.innerHeight || 0, document.documentElement.clientHeight || 0);
+const sc = window.tvScale || Math.min((window.innerWidth || 1920) / 1920, (vh || 1080) / 1080) || 1;
+return Math.min(760, Math.max(minStage, Math.ceil((vh * 0.52) / sc)));
+}
+let qrUrl = '', qrTimer = 0;
+function tvApplyQrSize() {
+const sz = tvQrSize(540);
+const side = $('#joinside');
+if (side) { side.style.width = (sz + 60) + 'px'; side.classList.toggle('compact', sz > 640); }
+return sz;
+}
+window.tvQRRefresh = function () {
+if (!qrUrl) return;
+clearTimeout(qrTimer);
+qrTimer = setTimeout(() => {
+const sz = tvApplyQrSize();
+makeQR($('#qr'), qrUrl, sz);
+makeQR($('#qr2'), qrUrl, sz);
+}, 160);
+};
 function makeQR(el, url, size) {
 el.innerHTML = '';
 try { new QRCode(el, { text: url, width: size, height: size, colorDark: '#0B0C11', colorLight: '#FFFFFF' }); }
