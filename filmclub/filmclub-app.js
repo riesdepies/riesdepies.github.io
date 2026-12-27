@@ -2563,7 +2563,14 @@ const bare = String(txt || '').trim().toUpperCase();
 return /^[A-Z0-9]{6}$/.test(bare) ? bare : null;
 }
 async function renderScanner(el, desc) {
+/* FC-PATCH v13 — zoom-scanner: geen zaklamp, geen handmatig-knop */
 const L = (nl, en) => LANG === 'nl' ? nl : en;
+if (!document.getElementById('fc-zoom-style')) {
+const st = document.createElement('style');
+st.id = 'fc-zoom-style';
+st.textContent = '.scanstage{touch-action:none}.scanvideo{transform-origin:50% 50%;transition:transform .18s ease}.zoomrow{display:flex;align-items:center;gap:10px;margin-top:14px;padding:10px 12px;border-radius:14px;background:var(--sur);border:1px solid var(--line2)}.zoombtn{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--ind);background:var(--ind-soft);border:1px solid rgba(124,106,242,.45);font-size:20px;font-weight:700;transition:transform .15s}.zoombtn:active{transform:scale(.9)}.zoomtrack{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.zoomlabel{display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:var(--faint);letter-spacing:.6px;text-transform:uppercase}.zoomlabel b{color:var(--ind);font-size:12px}.zoomrow input[type=range]{height:22px}.scannote{margin:10px 2px 0;font-size:11.5px;color:var(--faint);text-align:center}';
+document.head.appendChild(st);
+}
 el.innerHTML = miniBar(L('QR scannen', 'Scan QR')) + `
 <div class="scanwrap">
 <div class="scanstage" data-scanstage>
@@ -2571,17 +2578,25 @@ el.innerHTML = miniBar(L('QR scannen', 'Scan QR')) + `
 <div class="scanframe"><i></i><i></i><i></i><i></i><b class="scanlaser"></b></div>
 <div class="scanstatus" data-scanstatus>${esc(L('Camera starten...', 'Starting camera...'))}</div>
 </div>
-<p class="scanhint">${esc(L('Richt op de QR-code op de TV — de sessiecode wordt automatisch herkend.', 'Point at the QR code on the TV — the session code is detected automatically.'))}</p>
-<div class="scanrow">
-<button type="button" class="btn btn-ghost" data-action="scan-torch" data-scantorch style="display:none">${icon('spark')}<span>${esc(L('Zaklamp', 'Torch'))}</span></button>
-<button type="button" class="btn btn-ghost" data-action="scan-manual">${icon('x')}<span>${esc(L('Handmatig invoeren', 'Enter manually'))}</span></button>
+<div class="zoomrow" data-zoomrow>
+<button type="button" class="zoombtn" data-zoommin aria-label="${esc(L('Uitzoomen', 'Zoom out'))}">−</button>
+<div class="zoomtrack">
+<div class="zoomlabel"><span>Zoom</span><b data-zoomval>1.0×</b></div>
+<input type="range" data-zoomslider min="1" max="6" step="0.1" value="1" aria-label="Zoom">
 </div>
+<button type="button" class="zoombtn" data-zoomplus aria-label="${esc(L('Inzoomen', 'Zoom in'))}">+</button>
+</div>
+<p class="scanhint">${esc(L('Richt op de QR-code op de TV — knijp of gebruik de schuif om in te zoomen.', 'Point at the QR code on the TV — pinch or use the slider to zoom.'))}</p>
+<p class="scannote">${esc(L('Terug? Tik op de pijl — het code-invoerveld staat weer klaar.', 'Back? Tap the arrow — the code field is ready again.'))}</p>
 </div>`;
 const stage = el.querySelector('[data-scanstage]');
 const video = el.querySelector('[data-scanvideo]');
 const status = el.querySelector('[data-scanstatus]');
-const torchBtn = el.querySelector('[data-scantorch]');
-let stream = null, raf = 0, done = false, last = 0, busy = false, detector = null, track = null, torchOn = false;
+const row = el.querySelector('[data-zoomrow]');
+const slider = el.querySelector('[data-zoomslider]');
+const zoomVal = el.querySelector('[data-zoomval]');
+let stream = null, raf = 0, done = false, last = 0, busy = false, detector = null, track = null;
+let zoom = 1, zMin = 1, zMax = 6, zStep = 0.1, hwZoom = false, pinch = null;
 const canvas = document.createElement('canvas');
 const ctx = canvas.getContext('2d', { willReadFrequently: true });
 const stop = () => {
@@ -2594,7 +2609,8 @@ el._cleanup = stop;
 const fail = msg => {
 if (!el.isConnected) return;
 stop();
-stage.innerHTML = `<div style="position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:20px"><div class="err" style="margin:0;background:none;border:0">${icon('info')}<h4>${esc(L('Camera niet beschikbaar', 'Camera unavailable'))}</h4><p>${esc(msg)}</p><button type="button" class="btn btn-ind" data-action="scan-manual">${esc(L('Voer code handmatig in', 'Enter code manually'))}</button></div></div>`;
+if (row) row.style.display = 'none';
+stage.innerHTML = `<div style="position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:20px"><div class="err" style="margin:0;background:none;border:0">${icon('info')}<h4>${esc(L('Camera niet beschikbaar', 'Camera unavailable'))}</h4><p>${esc(msg)}</p><button type="button" class="btn btn-ind" data-action="back">${icon('back')}${esc(L('Terug naar invoer', 'Back to entry'))}</button></div></div>`;
 };
 const finish = raw => {
 const code = codeFromText(raw);
@@ -2619,14 +2635,40 @@ setTimeout(() => { try { $('#sess-name').focus(); } catch (_) {} }, 380);
 }, 280);
 }, 420);
 };
+const setZoom = (z, silent) => {
+zoom = Math.max(zMin, Math.min(zMax, Math.round(z / zStep) * zStep));
+slider.value = String(zoom);
+zoomVal.textContent = zoom.toFixed(1) + '×';
+slider.style.setProperty('--p', ((zoom - zMin) / Math.max(0.001, zMax - zMin) * 100) + '%');
+if (hwZoom && track) {
+track.applyConstraints({ advanced: [{ zoom }] }).catch(() => {});
+video.style.transform = '';
+} else {
+video.style.transform = 'scale(' + zoom + ')';
+}
+if (!silent) vibe(4);
+};
+slider.addEventListener('input', () => setZoom(+slider.value, true));
+el.querySelector('[data-zoommin]').addEventListener('click', () => setZoom(zoom - Math.max(zStep, (zMax - zMin) / 10)));
+el.querySelector('[data-zoomplus]').addEventListener('click', () => setZoom(zoom + Math.max(zStep, (zMax - zMin) / 10)));
+stage.addEventListener('touchstart', e => {
+if (e.touches.length === 2) pinch = { d: Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY), z: zoom };
+}, { passive: true });
+stage.addEventListener('touchmove', e => {
+if (!pinch || e.touches.length !== 2) return;
+e.preventDefault();
+const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+setZoom(pinch.z * d / Math.max(1, pinch.d), true);
+}, { passive: false });
+stage.addEventListener('touchend', () => { pinch = null; }, { passive: true });
 if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
 fail(L('Deze browser ondersteunt geen cameratoegang.', 'This browser does not support camera access.'));
 return;
 }
 try {
-stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
 } catch (e) {
-fail(e && e.name === 'NotAllowedError' ? L('Geen cameratoegang. Sta de camera toe in je browserinstellingen.', 'Camera permission denied. Allow camera access in your browser settings.') : L('Kon de camera niet starten. Voer de code handmatig in.', 'Could not start the camera. Enter the code manually.'));
+fail(e && e.name === 'NotAllowedError' ? L('Geen cameratoegang. Sta de camera toe en probeer opnieuw.', 'Camera permission denied. Allow camera access and try again.') : L('Kon de camera niet starten. Ga terug en voer de code in.', 'Could not start the camera. Go back and enter the code.'));
 return;
 }
 if (!el.isConnected || done) { stop(); return; }
@@ -2635,14 +2677,15 @@ try { await video.play(); } catch (_) {}
 track = stream.getVideoTracks()[0] || null;
 try {
 const caps = track && track.getCapabilities ? track.getCapabilities() : {};
-if (caps.torch) {
-torchBtn.style.display = '';
-torchBtn._torch = async () => {
-torchOn = !torchOn;
-try { await track.applyConstraints({ advanced: [{ torch: torchOn }] }); torchBtn.classList.toggle('on', torchOn); } catch (_) {}
-};
+if (caps.zoom && caps.zoom.max > (caps.zoom.min || 1)) {
+hwZoom = true;
+zMin = caps.zoom.min || 1;
+zMax = Math.min(caps.zoom.max, zMin * 8);
+zStep = caps.zoom.step || 0.1;
 }
 } catch (_) {}
+slider.min = String(zMin); slider.max = String(zMax); slider.step = String(zStep);
+setZoom(zMin, true);
 if ('BarcodeDetector' in window) {
 try { detector = new window.BarcodeDetector({ formats: ['qr_code'] }); } catch (_) { detector = null; }
 }
@@ -2650,7 +2693,7 @@ let jsqr = null;
 if (!detector) {
 status.textContent = L('Scanner laden...', 'Loading scanner...');
 try { jsqr = await loadJsQR(); } catch (_) {
-fail(L('Kon de scanner niet laden. Controleer je verbinding of voer de code handmatig in.', 'Could not load the scanner. Check your connection or enter the code manually.'));
+fail(L('Kon de scanner niet laden. Ga terug en voer de code in.', 'Could not load the scanner. Go back and enter the code.'));
 return;
 }
 }
@@ -2659,16 +2702,20 @@ status.textContent = L('Zoeken naar QR-code...', 'Looking for a QR code...');
 const tick = async ts => {
 if (done || !el.isConnected) return;
 raf = requestAnimationFrame(tick);
-if (busy || ts - last < 180 || video.readyState < 2) return;
+if (busy || ts - last < 160 || video.readyState < 2) return;
 last = ts; busy = true;
 try {
+const vw = video.videoWidth || 0, vh = video.videoHeight || 0;
+if (!vw || !vh) return;
+const dz = hwZoom ? 1 : zoom;
+const sw = vw / dz, sh = vh / dz, sx = (vw - sw) / 2, sy = (vh - sh) / 2;
+const w = 420, h = Math.max(1, Math.round(w * sh / Math.max(1, sw)));
+canvas.width = w; canvas.height = h;
+ctx.drawImage(video, sx, sy, sw, sh, 0, 0, w, h);
 if (detector) {
-const hits = await detector.detect(video);
+const hits = await detector.detect(canvas);
 if (hits && hits.length) finish(hits[0].rawValue);
 } else if (jsqr) {
-const w = 360, h = Math.max(1, Math.round(w * video.videoHeight / Math.max(1, video.videoWidth)));
-canvas.width = w; canvas.height = h;
-ctx.drawImage(video, 0, 0, w, h);
 const img = ctx.getImageData(0, 0, w, h);
 const r = jsqr(img.data, w, h, { inversionAttempts: 'dontInvert' });
 if (r && r.data) finish(r.data);
