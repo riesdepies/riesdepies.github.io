@@ -164,7 +164,12 @@
 </div>
 <p class="join-sub" data-i18n="joinSub"></p>
 <form class="join-form" id="sess-form" autocomplete="off">
+<div class="code-scan-row" data-fcpatch="FC-PATCH v12">
 <input class="field field-code" id="sess-code" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Sessiecode (6 tekens)">
+<button type="button" class="scanbtn" data-action="scan-qr" aria-label="Scan QR-code">
+<svg class="ic" aria-hidden="true"><use href="#i-scan"/></svg>
+</button>
+</div>
 <input class="field" id="sess-name" maxlength="24" autocomplete="nickname" aria-label="Jouw naam">
 <button type="submit" class="btn btn-ind btn-block" id="sess-join" data-i18n="joinBtn"></button>
 </form>
@@ -181,6 +186,7 @@
 <div id="sess-live" class="hidden">
 <div class="sess-toprow">
 <span id="sess-hcode" class="code-pill"></span>
+<button type="button" id="sess-club" class="join-leave club" data-action="session-club"></button>
 <button type="button" id="sess-leave" class="join-leave" data-action="session-leave" data-i18n="leave"></button>
 </div>
 <div id="sess-chips" class="session-bar" aria-label="Deelnemers"></div>

@@ -1182,6 +1182,8 @@ function renderSessionLive() {
 if (!joined()) return;
 const s = SESS.session, parts = s.participants || {};
 $('#sess-hcode').textContent = SESS.code;
+const clubBtn = $('#sess-club');
+if (clubBtn) clubBtn.innerHTML = s.clubReady ? icon('scan') + '<span>' + (LANG === 'nl' ? 'Toon QR' : 'Show QR') + '</span>' : icon('check') + '<span>' + (LANG === 'nl' ? 'Club compleet' : 'Club complete') + '</span>';
 $('#sess-chips').innerHTML = Object.entries(parts).map(([u, p]) => {
 const isMe = u === SESS.uid;
 return `<div class="p-badge${isMe ? ' me' : ''}">
@@ -1314,6 +1316,7 @@ while (common < overlayStack.length && common < descs.length && okey(overlayStac
 while (overlayStack.length > common) {
 const o = overlayStack.pop();
 cleanupOverlaySessions(o.el);
+if (o.el._cleanup) { try { o.el._cleanup(); } catch (_) {} }
 o.el.classList.add('out');
 const el = o.el;
 setTimeout(() => el.remove(), 240);
@@ -1323,6 +1326,7 @@ const el = createOverlay(descs[i]);
 overlayStack.push({ desc: descs[i], el });
 }
 document.documentElement.classList.toggle('locked', overlayStack.length > 0);
+document.body.classList.toggle('ovl-mode', overlayStack.length > 0);
 if (overlayStack.length) setTabbar(false);
 else { setTabbar(true); setSearch(window.scrollY < 90); lastWinScroll = window.scrollY; }
 syncUI();
@@ -1347,6 +1351,7 @@ else if (desc.type === 'random') renderRandom(el, desc, false);
 else if (desc.type === 'group') renderGroup(el, desc, false);
 else if (desc.type === 'person') renderPerson(el, desc);
 else if (desc.type === 'browse') renderBrowse(el, desc);
+else if (desc.type === 'scan') renderScanner(el, desc);
 return el;
 }
 window.addEventListener('popstate', e => {
@@ -2069,6 +2074,20 @@ sheetTab = activeTab === 'home' ? 'filters' : 'settings';
 pushOverlay({ type: 'sheet' });
 },
 back: () => { if (overlayStack.length) history.back(); },
+'scan-qr': () => pushOverlay({ type: 'scan' }),
+'scan-manual': () => {
+if (overlayStack.length) history.back();
+setTimeout(() => { switchTab('session'); setTimeout(() => { try { $('#sess-code').focus(); } catch (_) {} }, 320); }, 260);
+},
+'scan-torch': el => { if (el._torch) el._torch(); },
+'session-club': async () => {
+if (!joined()) return;
+const v = !(SESS.session && SESS.session.clubReady);
+try {
+await FC.hostSet(SESS.code, { clubReady: v });
+toast(v ? (LANG === 'nl' ? 'Club compleet — de TV gaat kiezen' : 'Club complete — TV starts picking') : (LANG === 'nl' ? 'QR weer zichtbaar op de TV' : 'QR visible on the TV again'), { icon: 'check', color: 'var(--green)' });
+} catch (err) { toast(t('voteFail', { msg: err.message }), { icon: 'info', color: 'var(--red)' }); }
+},
 'af-remove': el => {
 const k = el.dataset.key, F = S.settings.filters;
 if (k === 'rating') F.rating = 0;
@@ -2524,3 +2543,137 @@ setTimeout(() => { try { $('#sess-name').focus(); } catch (_) {} }, 380);
 sessionRestore();
 }
 })();
+// FC-PATCH v12 — QR-scanner op de hoofdsite
+let scanLibPromise = null;
+function loadJsQR() {
+if (window.jsQR) return Promise.resolve(window.jsQR);
+if (!scanLibPromise) scanLibPromise = new Promise((res, rej) => {
+const s = document.createElement('script');
+s.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
+s.onload = () => res(window.jsQR);
+s.onerror = () => rej(new Error('jsQR'));
+document.head.appendChild(s);
+});
+return scanLibPromise;
+}
+function codeFromText(txt) {
+const m = String(txt || '').match(/[?&]code=([A-Za-z0-9]{6})/);
+if (m) return m[1].toUpperCase();
+const bare = String(txt || '').trim().toUpperCase();
+return /^[A-Z0-9]{6}$/.test(bare) ? bare : null;
+}
+async function renderScanner(el, desc) {
+const L = (nl, en) => LANG === 'nl' ? nl : en;
+el.innerHTML = miniBar(L('QR scannen', 'Scan QR')) + `
+<div class="scanwrap">
+<div class="scanstage" data-scanstage>
+<video class="scanvideo" data-scanvideo playsinline muted autoplay></video>
+<div class="scanframe"><i></i><i></i><i></i><i></i><b class="scanlaser"></b></div>
+<div class="scanstatus" data-scanstatus>${esc(L('Camera starten...', 'Starting camera...'))}</div>
+</div>
+<p class="scanhint">${esc(L('Richt op de QR-code op de TV — de sessiecode wordt automatisch herkend.', 'Point at the QR code on the TV — the session code is detected automatically.'))}</p>
+<div class="scanrow">
+<button type="button" class="btn btn-ghost" data-action="scan-torch" data-scantorch style="display:none">${icon('spark')}<span>${esc(L('Zaklamp', 'Torch'))}</span></button>
+<button type="button" class="btn btn-ghost" data-action="scan-manual">${icon('x')}<span>${esc(L('Handmatig invoeren', 'Enter manually'))}</span></button>
+</div>
+</div>`;
+const stage = el.querySelector('[data-scanstage]');
+const video = el.querySelector('[data-scanvideo]');
+const status = el.querySelector('[data-scanstatus]');
+const torchBtn = el.querySelector('[data-scantorch]');
+let stream = null, raf = 0, done = false, last = 0, busy = false, detector = null, track = null, torchOn = false;
+const canvas = document.createElement('canvas');
+const ctx = canvas.getContext('2d', { willReadFrequently: true });
+const stop = () => {
+done = true;
+cancelAnimationFrame(raf);
+if (stream) stream.getTracks().forEach(tr => { try { tr.stop(); } catch (_) {} });
+stream = null;
+};
+el._cleanup = stop;
+const fail = msg => {
+if (!el.isConnected) return;
+stop();
+stage.innerHTML = `<div style="position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:20px"><div class="err" style="margin:0;background:none;border:0">${icon('info')}<h4>${esc(L('Camera niet beschikbaar', 'Camera unavailable'))}</h4><p>${esc(msg)}</p><button type="button" class="btn btn-ind" data-action="scan-manual">${esc(L('Voer code handmatig in', 'Enter code manually'))}</button></div></div>`;
+};
+const finish = raw => {
+const code = codeFromText(raw);
+if (!code || done) return;
+done = true;
+stage.classList.add('hit');
+status.textContent = L('Code gevonden: ', 'Code found: ') + code;
+vibe([12, 40, 12]);
+stop();
+setTimeout(() => {
+const top = overlayStack[overlayStack.length - 1];
+if (top && top.desc.type === 'scan') history.back();
+setTimeout(async () => {
+const sc = $('#sess-code'); if (sc) sc.value = code;
+const nm = (localStorage.getItem('fc_name') || '').trim();
+if (nm) {
+try { await sessionJoin(code, nm); } catch (e) { switchTab('session'); sessMsg(e.message); }
+} else {
+switchTab('session');
+setTimeout(() => { try { $('#sess-name').focus(); } catch (_) {} }, 380);
+}
+}, 280);
+}, 420);
+};
+if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+fail(L('Deze browser ondersteunt geen cameratoegang.', 'This browser does not support camera access.'));
+return;
+}
+try {
+stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+} catch (e) {
+fail(e && e.name === 'NotAllowedError' ? L('Geen cameratoegang. Sta de camera toe in je browserinstellingen.', 'Camera permission denied. Allow camera access in your browser settings.') : L('Kon de camera niet starten. Voer de code handmatig in.', 'Could not start the camera. Enter the code manually.'));
+return;
+}
+if (!el.isConnected || done) { stop(); return; }
+video.srcObject = stream;
+try { await video.play(); } catch (_) {}
+track = stream.getVideoTracks()[0] || null;
+try {
+const caps = track && track.getCapabilities ? track.getCapabilities() : {};
+if (caps.torch) {
+torchBtn.style.display = '';
+torchBtn._torch = async () => {
+torchOn = !torchOn;
+try { await track.applyConstraints({ advanced: [{ torch: torchOn }] }); torchBtn.classList.toggle('on', torchOn); } catch (_) {}
+};
+}
+} catch (_) {}
+if ('BarcodeDetector' in window) {
+try { detector = new window.BarcodeDetector({ formats: ['qr_code'] }); } catch (_) { detector = null; }
+}
+let jsqr = null;
+if (!detector) {
+status.textContent = L('Scanner laden...', 'Loading scanner...');
+try { jsqr = await loadJsQR(); } catch (_) {
+fail(L('Kon de scanner niet laden. Controleer je verbinding of voer de code handmatig in.', 'Could not load the scanner. Check your connection or enter the code manually.'));
+return;
+}
+}
+if (!el.isConnected || done) { stop(); return; }
+status.textContent = L('Zoeken naar QR-code...', 'Looking for a QR code...');
+const tick = async ts => {
+if (done || !el.isConnected) return;
+raf = requestAnimationFrame(tick);
+if (busy || ts - last < 180 || video.readyState < 2) return;
+last = ts; busy = true;
+try {
+if (detector) {
+const hits = await detector.detect(video);
+if (hits && hits.length) finish(hits[0].rawValue);
+} else if (jsqr) {
+const w = 360, h = Math.max(1, Math.round(w * video.videoHeight / Math.max(1, video.videoWidth)));
+canvas.width = w; canvas.height = h;
+ctx.drawImage(video, 0, 0, w, h);
+const img = ctx.getImageData(0, 0, w, h);
+const r = jsqr(img.data, w, h, { inversionAttempts: 'dontInvert' });
+if (r && r.data) finish(r.data);
+}
+} catch (_) {} finally { busy = false; }
+};
+raf = requestAnimationFrame(tick);
+}
