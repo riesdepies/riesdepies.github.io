@@ -4,250 +4,387 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0B0C11">
-<title>Filmclub TV</title>
+<title>Filmclub TV — Samen een film kiezen</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://api.themoviedb.org">
+<link rel="preconnect" href="https://image.tmdb.org">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./filmclub-theme.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<style>
-:root{--bg:#0B0C11;--sur:#14161F;--line:rgba(255,255,255,.12);--ink:#F5F6FA;--dim:#A7ACBF;--faint:#70758A;--ind:#7C6AF2;--green:#3DD68C;--star:#F0C419}
-*{margin:0;padding:0;box-sizing:border-box}
-body{background:radial-gradient(90% 60% at 50% -10%,#171a2b,#0B0C11);color:var(--ink);font:20px/1.5 "Inter",system-ui,sans-serif;height:100vh;overflow:hidden;-webkit-font-smoothing:antialiased}
-h1,h2,.brand,#code,.big-code{font-family:"Space Grotesk","Inter",sans-serif}
-.hidden{display:none!important}
-#glow{position:fixed;left:50%;top:-34vh;width:120vmax;height:70vh;transform:translateX(-50%);background:radial-gradient(50% 50% at 50% 50%,rgba(124,106,242,.13),transparent 70%);animation:breathe 26s ease-in-out infinite alternate;pointer-events:none;z-index:0}
-#grain{position:fixed;inset:-30px;opacity:.03;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");pointer-events:none;z-index:0}
-@keyframes breathe{to{transform:translateX(-50%) translateY(4vh);opacity:.75}}
-@media (prefers-reduced-motion:reduce){#glow{animation:none}}
-header,#status,#wait,#rowwrap{position:relative;z-index:1}
-header{display:flex;align-items:center;gap:24px;padding:28px 48px 10px}
-.brand{font-size:30px;font-weight:700;letter-spacing:-.5px}
-.brand span{color:var(--ind)}
-#code{font-size:26px;font-weight:700;letter-spacing:6px;color:var(--ind);background:rgba(124,106,242,.12);border:1px solid rgba(124,106,242,.4);padding:4px 18px;border-radius:12px}
-#chips{display:flex;gap:10px;margin-left:auto;flex-wrap:wrap}
-.chip{display:flex;align-items:center;gap:8px;background:var(--sur);border:1px solid var(--line);padding:6px 16px;border-radius:999px;font-size:17px;font-weight:600}
-.chip .v{color:var(--green);font-weight:800}
-.chip .w{color:var(--faint)}
-#status{padding:0 48px;color:var(--faint);font-size:16px;min-height:24px}
-#wait{display:flex;align-items:center;justify-content:center;gap:64px;padding:40px 48px;height:calc(100vh - 140px)}
-#qrbox{background:#fff;padding:20px;border-radius:20px;flex:none}
-#qr img,#qr canvas{display:block}
-.waittxt h1{font-size:44px;line-height:1.1;margin-bottom:16px;letter-spacing:-.5px}
-.waittxt p{color:var(--dim);font-size:22px;max-width:560px;margin-bottom:10px}
-.waittxt .url{color:var(--ind);font-weight:700;font-size:24px}
-.waittxt .big-code{font-size:64px;font-weight:700;letter-spacing:14px;color:var(--ink);margin:10px 0}
-#rowwrap{padding:18px 0 0}
-#rowwrap h2{padding:0 48px 14px;font-size:24px;color:var(--dim);font-weight:600}
-#row{display:flex;gap:26px;overflow-x:auto;padding:14px 48px 30px;scroll-behavior:smooth;scrollbar-width:none}
-#row::-webkit-scrollbar{display:none}
-.poster{flex:none;width:218px;cursor:pointer;position:relative;transition:transform .18s ease}
-.poster .img{width:218px;height:327px;border-radius:14px;overflow:hidden;background:var(--sur);border:3px solid transparent;position:relative}
-.poster img{width:100%;height:100%;object-fit:cover;display:block}
-.poster .ph{position:absolute;inset:0;display:grid;place-items:center;padding:14px;text-align:center;color:var(--dim);font-size:16px;font-weight:600}
-.poster.sel{transform:scale(1.07)}
-.poster.sel .img{border-color:var(--ind);box-shadow:0 0 0 6px rgba(124,106,242,.25),0 18px 40px -12px #000}
-.poster .rank{position:absolute;top:-10px;left:-10px;width:38px;height:38px;border-radius:50%;background:var(--ind);color:#fff;font-weight:800;font-size:19px;display:grid;place-items:center;z-index:2}
-.poster .match{position:absolute;top:10px;right:10px;background:rgba(5,5,7,.8);border:1px solid var(--line);color:var(--green);font-weight:800;font-size:15px;padding:3px 10px;border-radius:8px;z-index:2}
-.poster .votes{position:absolute;bottom:10px;left:10px;background:rgba(5,5,7,.8);border:1px solid var(--line);font-size:14px;font-weight:700;padding:3px 10px;border-radius:8px;z-index:2}
-.poster b{display:block;margin-top:10px;font-size:17px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.poster span{color:var(--faint);font-size:14px}
-#hint{position:fixed;bottom:0;left:0;right:0;z-index:2;padding:12px 48px;background:rgba(11,12,17,.9);border-top:1px solid var(--line);color:var(--faint);font-size:15px;display:flex;gap:28px}
-#hint b{color:var(--dim)}
-#detail,#locked{position:fixed;inset:0;z-index:40;background:rgba(8,9,13,.96);overflow:hidden}
-.dwrap{display:flex;gap:44px;padding:56px 64px;max-width:1200px;margin:0 auto;align-items:flex-start}
-.dwrap img{width:300px;border-radius:16px;flex:none;box-shadow:0 24px 60px -20px #000}
-.dinfo h1{font-size:42px;line-height:1.1;margin-bottom:10px;letter-spacing:-.5px}
-.dmeta{color:var(--dim);font-size:19px;margin-bottom:14px;display:flex;gap:14px;flex-wrap:wrap}
-.dmeta .star{color:var(--star);font-weight:700}
-.dmeta .match{color:var(--green);font-weight:800}
-.dov{color:var(--dim);font-size:19px;line-height:1.6;max-height:200px;overflow:hidden;margin-bottom:18px}
-.dvotes{font-size:19px;margin-bottom:18px;color:var(--ink)}
-.dbtn{display:inline-block;background:var(--ind);color:#fff;font-weight:700;font-size:19px;padding:12px 26px;border-radius:12px;margin-right:14px}
-.dhint{color:var(--faint);font-size:16px;margin-top:16px}
-#locked{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px}
-#locked img{width:280px;border-radius:18px;box-shadow:0 0 80px rgba(124,106,242,.45);margin-bottom:18px}
-#locked .k{color:var(--green);font-weight:800;font-size:22px;letter-spacing:3px;text-transform:uppercase}
-#locked h1{font-size:52px;line-height:1.05;max-width:900px;letter-spacing:-.5px}
-#locked p{color:var(--dim);font-size:22px}
-#locked .hint{color:var(--faint);font-size:16px;margin-top:22px}
-</style>
 </head>
-<body>
-<div id="glow"></div>
-<div id="grain"></div>
-<header>
-  <div class="brand">🎬 Film<span>club</span> TV</div>
-  <div id="code">······</div>
-  <div id="chips"></div>
-</header>
-<div id="status"></div>
-<div id="wait">
-  <div id="qrbox"><div id="qr"></div></div>
-  <div class="waittxt">
-    <h1>Scan en doe mee 🍿</h1>
-    <p>Scan de QR-code met je telefoon en kom in de samen-kies-modus. Zodra iedereen dezelfde film 👍 heeft, staat hij hier groot op het scherm.</p>
-    <p class="url" id="joinurl"></p>
-    <p>Of typ de code handmatig:</p>
-    <div class="big-code" id="bigcode"></div>
+<body class="tv-mode">
+
+<div id="bg" aria-hidden="true">
+  <div class="glow"></div>
+  <div class="grain"></div>
+</div>
+
+<header class="tv-header tv-layer">
+  <div class="brand" aria-label="Filmclub TV">
+    <svg class="ic" aria-hidden="true"><use href="#i-reel"/></svg>
+    <span class="brand-name">Film<span class="accent">club</span></span>
+    <span class="brand-sub">TV</span>
   </div>
-</div>
-<div id="rowwrap" class="hidden">
-  <h2>Vanavond kijken we… <span style="color:var(--faint);font-size:17px">alleen films op iemands watchlist, zonder enkele dislike</span></h2>
-  <div id="row"></div>
-</div>
-<div id="hint"><span><b>◀ ▶</b> kiezen</span><span><b>OK</b> details &amp; trailer</span><span><b>👍 op je telefoon</b> stemmen</span><span><b>BACK</b> sluiten / nieuwe ronde</span></div>
-<div id="detail" class="hidden"></div>
-<div id="locked" class="hidden"></div>
+  <div id="code" class="tv-code-pill">......</div>
+  <div id="chips" class="tv-chips" aria-label="Deelnemers"></div>
+</header>
+
+<div id="status" class="tv-status tv-layer" role="status"></div>
+
+<section id="wait" class="tv-wait tv-layer">
+  <div class="tv-qr-card">
+    <div id="qr"><span class="tv-qr-loading">QR laden...</span></div>
+  </div>
+  <div class="tv-wait-copy">
+    <h1>Scan om samen te kiezen</h1>
+    <p>Scan de QR-code met je telefoon om deel te nemen. Ieders persoonlijke smaakprofiel en watchlist worden gecombineerd; zodra iedereen op dezelfde film stemt, staat hij groot op het scherm.</p>
+    <p class="tv-join-url" id="joinurl"></p>
+    <p>Of voer de sessiecode handmatig in:</p>
+    <div class="tv-big-code" id="bigcode"></div>
+    <div class="tv-steps">
+      <span class="tv-step"><span class="tv-step-n">1</span>Scan QR-code</span>
+      <span class="tv-step"><span class="tv-step-n">2</span>Stem op je telefoon</span>
+      <span class="tv-step"><span class="tv-step-n">3</span>Iedereen akkoord = gekozen</span>
+    </div>
+  </div>
+</section>
+
+<section id="rowwrap" class="tv-rail-wrap tv-layer hidden">
+  <div class="tv-rail-head">
+    <h2>Vanavond kijken we</h2>
+    <span class="tv-rail-sub">Gecombineerde watchlists, zonder dislikes — gesorteerd op groepsconsensus</span>
+  </div>
+  <div id="row" class="tv-rail"></div>
+</section>
+
+<footer id="hint" class="tv-hints">
+  <span class="tv-hint-item"><span class="kbd" id="kbd-nav"></span>Kiezen</span>
+  <span class="tv-hint-item"><span class="kbd">OK</span>Details &amp; trailer</span>
+  <span class="tv-hint-item"><span class="kbd" id="kbd-vote"></span>Stemmen op telefoon</span>
+  <span class="tv-hint-item"><span class="kbd">BACK</span>Sluiten / nieuwe ronde</span>
+</footer>
+
+<div id="detail" class="tv-detail hidden"></div>
+<div id="locked" class="tv-locked hidden"></div>
+
 <script type="module">
 import * as FC from './filmclub-core.js';
-const $ = s => document.querySelector(s);
-let code = null, session = null, profs = {}, unsubs = {}, ranked = [], sel = 0, detail = null, trailerKey = null, pushTimer = null, lastProps = '';
+import { mountSprite, icon, initialsOf } from './filmclub-ui.js';
 
-async function boot(){
-  if(String(FC.cfg.firebase.apiKey).indexOf('PLAK') === 0){
-    $('#wait').innerHTML = '<div class="waittxt"><h1>Eerst instellen ⚙️</h1><p>Vul je Firebase-gegevens en TMDB-key in <b>firebase-config.js</b> en publiceer de site opnieuw. Zie README.md in het projectpakket.</p></div>';
+mountSprite();
+const $ = s => document.querySelector(s);
+
+$('#kbd-nav').innerHTML = icon('arrowLeft') + icon('arrowRight');
+$('#kbd-vote').innerHTML = icon('thumbUp');
+
+let code = null, session = null, profs = {}, unsubs = {};
+let ranked = [], sel = 0, detail = null, trailerKey = null;
+let pushTimer = null, lastProps = '', bootFailed = false;
+
+async function boot() {
+  bootFailed = false;
+  if (String(FC.cfg.firebase.apiKey).indexOf('PLAK') === 0) {
+    $('#wait').innerHTML = '<div class="tv-wait-copy"><h1>Configuratie ontbreekt</h1><p>Vul je Firebase-gegevens en TMDB-key in <b>firebase-config.js</b> en publiceer de site opnieuw.</p></div>';
     return;
   }
   try {
+    setStatus('Sessie starten...');
     await FC.ensureUser();
     code = await FC.createSession();
-    $('#code').textContent = code; $('#bigcode').textContent = code;
+    $('#code').textContent = code;
+    $('#bigcode').textContent = code;
     const url = FC.cfg.baseUrl + '/join.html?code=' + code;
     $('#joinurl').textContent = url.replace('https://', '');
     makeQR(url);
-    FC.watchSession(code, onSession, e => { $('#status').textContent = 'Verbindingsfout: ' + e.message; });
-  } catch(e){ $('#status').textContent = 'Fout: ' + e.message; }
+    FC.watchSession(
+      code,
+      onSession,
+      e => setStatus('Verbindingsfout: ' + e.message, true)
+    );
+    setStatus('');
+  } catch (e) {
+    bootFailed = true;
+    setStatus('Kan geen verbinding maken (' + e.message + '). Druk op OK om opnieuw te proberen.', true);
+  }
 }
-function makeQR(url){
-  try { new QRCode($('#qr'), { text: url, width: 230, height: 230, colorDark: '#0B0C11', colorLight: '#ffffff' }); }
-  catch(e){ $('#qr').innerHTML = '<img width="230" height="230" alt="QR" src="https://api.qrserver.com/v1/create-qr-code/?size=230x230&data=' + encodeURIComponent(url) + '">'; }
+
+function setStatus(msg, isError = false) {
+  const el = $('#status');
+  el.textContent = msg;
+  el.classList.toggle('error', !!isError);
+  el.style.cursor = isError ? 'pointer' : 'default';
+  el.onclick = isError ? () => boot() : null;
 }
-function onSession(s){
-  if(!s){ $('#status').textContent = 'Sessie verlopen — open de app opnieuw.'; return; }
+
+function makeQR(url) {
+  const qrEl = $('#qr');
+  qrEl.innerHTML = '';
+  try {
+    new QRCode(qrEl, {
+      text: url,
+      width: 230,
+      height: 230,
+      colorDark: '#0B0C11',
+      colorLight: '#FFFFFF'
+    });
+  } catch (_) {
+    qrEl.innerHTML = `<img width="230" height="230" alt="QR-code" src="https://api.qrserver.com/v1/create-qr-code/?size=230x230&color=0B0C11&bgcolor=FFFFFF&data=${encodeURIComponent(url)}">`;
+  }
+}
+
+function onSession(s) {
+  if (!s) {
+    setStatus('Sessie verlopen — herstart de TV-app voor een nieuwe sessie.', true);
+    return;
+  }
   session = s;
   const ps = s.participants || {};
-  for(const uid in ps){
-    if(!unsubs[uid]) unsubs[uid] = FC.watchProfile(uid,
-      p => { profs[uid] = p; recompute(); },
-      () => { if(unsubs[uid]){ unsubs[uid](); delete unsubs[uid]; } delete profs[uid]; recompute(); });
+  for (const uid in ps) {
+    if (!unsubs[uid]) {
+      unsubs[uid] = FC.watchProfile(
+        uid,
+        p => { profs[uid] = p; recompute(); },
+        () => {
+          if (unsubs[uid]) { unsubs[uid](); delete unsubs[uid]; }
+          delete profs[uid];
+          recompute();
+        }
+      );
+    }
   }
-  for(const uid in unsubs){
-    if(!ps[uid]){ unsubs[uid](); delete unsubs[uid]; delete profs[uid]; }
+  for (const uid in unsubs) {
+    if (!ps[uid]) {
+      unsubs[uid]();
+      delete unsubs[uid];
+      delete profs[uid];
+    }
   }
-  if(s.state === 'locked' && s.lockedMovie){ renderLocked(s.lockedMovie); }
-  else { $('#locked').classList.add('hidden'); recompute(); }
+
+  if (s.state === 'locked' && s.lockedMovie) {
+    renderLocked(s.lockedMovie);
+  } else {
+    $('#locked').classList.add('hidden');
+    recompute();
+  }
   renderChips();
 }
-function profiles(){ return Object.keys((session && session.participants) || {}).map(u => profs[u]).filter(Boolean); }
-function recompute(){
+
+function profiles() {
+  return Object.keys((session && session.participants) || {}).map(u => profs[u]).filter(Boolean);
+}
+
+function recompute() {
   const ps = profiles();
-  ranked = FC.rankAll(ps).slice(0, 8);
+  ranked = FC.rankAll(ps).slice(0, 10);
   const n = Object.keys((session && session.participants) || {}).length;
   $('#wait').classList.toggle('hidden', n > 0);
   $('#rowwrap').classList.toggle('hidden', n === 0);
-  if(sel >= ranked.length) sel = Math.max(0, ranked.length - 1);
-  renderRow(); renderChips(); maybeLock(ps); scheduleProps();
+  if (sel >= ranked.length) sel = Math.max(0, ranked.length - 1);
+  renderRow();
+  renderChips();
+  maybeLock(ps);
+  scheduleProps();
 }
-function votesFor(id){
+
+function votesFor(id) {
   const ps = (session && session.participants) || {};
   return Object.values(ps).filter(p => String(p.vote) === String(id)).length;
 }
-function renderChips(){
+
+function renderChips() {
   const ps = (session && session.participants) || {};
   $('#chips').innerHTML = Object.values(ps).map(p =>
-    '<div class="chip">' + FC.esc(p.name) + (p.vote ? ' <span class="v">✓</span>' : ' <span class="w">…</span>') + '</div>').join('');
+    `<div class="tv-chip">` +
+      `<span class="tv-chip-ava">${FC.esc(initialsOf(p.name))}</span>` +
+      `<span>${FC.esc(p.name)}</span>` +
+      (p.vote ? `<span class="v" aria-label="Gestemd">${icon('check')}</span>` : `<span class="w">Kiest...</span>`) +
+    `</div>`
+  ).join('');
 }
-function renderRow(){
+
+function renderRow() {
   const n = Object.keys((session && session.participants) || {}).length;
-  $('#row').innerHTML = ranked.length ? ranked.map((m, i) =>
-    '<div class="poster' + (i === sel ? ' sel' : '') + '" data-i="' + i + '">' +
-    '<div class="rank">' + (i + 1) + '</div>' +
-    '<div class="img">' + (m.p ? '<img src="' + FC.IMG(m.p) + '" alt="">' : '<div class="ph">' + FC.esc(m.t) + '</div>') +
-    '<div class="match">' + FC.pct(m.consensus) + '%</div>' +
-    (votesFor(m.id) ? '<div class="votes">👍 ' + votesFor(m.id) + '/' + n + '</div>' : '') +
-    '</div><b>' + FC.esc(m.t) + '</b><span>' + (m.y || '') + ' · op watchlist van ' + FC.esc((m.owners || []).join(', ')) + '</span></div>').join('')
-  : '<div style="color:var(--faint);font-size:20px;padding:30px 0">Nog geen kandidaten. Voeg films toe aan je watchlist (★) op je telefoon — ze verschijnen hier direct.</div>';
-  document.querySelectorAll('.poster').forEach(el => {
-    el.addEventListener('click', () => { sel = +el.dataset.i; renderRow(); openDetail(ranked[sel]); });
+  $('#row').innerHTML = ranked.length
+    ? ranked.map((m, i) => {
+        const vc = votesFor(m.id);
+        return `<div class="tv-poster${i === sel ? ' sel' : ''}" data-i="${i}">` +
+          `<div class="tv-rank">${i + 1}</div>` +
+          `<div class="tv-poster-frame">` +
+            (m.p
+              ? `<img src="${FC.IMG(m.p, 'w342')}" alt="${FC.esc(m.t)}">`
+              : `<div class="tv-poster-ph">${icon('film')}<span>${FC.esc(m.t)}</span></div>`) +
+            `<div class="tv-match">${FC.pct(m.consensus)}%</div>` +
+            (vc ? `<div class="tv-votes">${icon('thumbUp')}<span>${vc}/${n}</span></div>` : '') +
+          `</div>` +
+          `<b class="tv-poster-title">${FC.esc(m.t)}</b>` +
+          `<span class="tv-poster-meta">${m.y || ''}${m.y ? ' · ' : ''}Watchlist: ${FC.esc((m.owners || []).join(', '))}</span>` +
+        `</div>`;
+      }).join('')
+    : `<div class="tv-empty">${icon('bookmark')}<span>Nog geen kandidaten. Voeg films toe aan je watchlist op je telefoon — ze verschijnen hier direct.</span></div>`;
+
+  document.querySelectorAll('.tv-poster').forEach(el => {
+    el.addEventListener('click', () => {
+      sel = +el.dataset.i;
+      renderRow();
+      openDetail(ranked[sel]);
+    });
   });
-  const s = document.querySelector('.poster.sel');
-  if(s) s.scrollIntoView({ inline: 'center', block: 'nearest' });
+
+  const active = document.querySelector('.tv-poster.sel');
+  if (active) active.scrollIntoView({ inline: 'center', block: 'nearest' });
 }
-function maybeLock(ps){
-  if(!session || session.state === 'locked') return;
+
+function maybeLock(ps) {
+  if (!session || session.state === 'locked') return;
   const parts = Object.values(session.participants || {});
-  if(!parts.length) return;
+  if (!parts.length) return;
   const v = parts[0].vote;
-  if(!v || !parts.every(p => String(p.vote) === String(v))) return;
+  if (!v || !parts.every(p => String(p.vote) === String(v))) return;
   const m = ranked.find(x => String(x.id) === String(v)) || FC.buildPool(ps).find(x => String(x.id) === String(v));
-  if(m) FC.hostSet(code, { state: 'locked', lockedMovie: { id: m.id, t: m.t, p: m.p, y: m.y, v: m.v } }).catch(() => {});
+  if (m) {
+    FC.hostSet(code, {
+      state: 'locked',
+      lockedMovie: { id: m.id, t: m.t, p: m.p, y: m.y, v: m.v }
+    }).catch(() => {});
+  }
 }
-function scheduleProps(){
+
+function scheduleProps() {
   clearTimeout(pushTimer);
   pushTimer = setTimeout(() => {
-    if(!session || session.state === 'locked') return;
+    if (!session || session.state === 'locked') return;
     const ids = ranked.map(m => m.id);
     const j = JSON.stringify(ids);
-    if(j !== lastProps){ lastProps = j; FC.hostSet(code, { proposals: ids }).catch(() => {}); }
+    if (j !== lastProps) {
+      lastProps = j;
+      FC.hostSet(code, { proposals: ids }).catch(() => {});
+    }
   }, 800);
 }
-async function openDetail(m){
-  if(!m) return;
-  detail = m; trailerKey = null;
-  const n = Object.keys(session.participants || {}).length;
-  let ov = '', genres = (m.g || []).map(g => FC.GENRES[g]).filter(Boolean).join(' · ');
+
+async function openDetail(m) {
+  if (!m) return;
+  detail = m;
+  trailerKey = null;
+  const n = Object.keys((session && session.participants) || {}).length;
+  let ov = '', runtime = 0, backdrop = '';
+  const genres = (m.g || []).map(g => FC.GENRES[g]).filter(Boolean).join(' · ');
   const el = $('#detail');
+
   const paint = () => {
-    el.innerHTML = '<div class="dwrap">' + (m.p ? '<img src="' + FC.IMG(m.p, 'w500') + '" alt="">' : '') +
-    '<div class="dinfo"><h1>' + FC.esc(m.t) + '</h1>' +
-    '<div class="dmeta"><span>' + (m.y || '') + '</span><span class="star">★ ' + (m.v ? m.v.toFixed(1) : '?') + '</span><span>' + FC.esc(genres) + '</span><span class="match">' + FC.pct(m.consensus) + '% match voor iedereen</span></div>' +
-    '<p class="dov">' + FC.esc(ov || 'Beschrijving laden…') + '</p>' +
-    '<div class="dvotes">👍 ' + votesFor(m.id) + ' van ' + n + ' deelnemers hebben gestemd</div>' +
-    (trailerKey ? '<span class="dbtn">▶ Trailer (OK)</span>' : '') +
-    '<div class="dhint">Wil iedereen deze zien? Tik 👍 "Deze!" op je telefoon. BACK = terug.</div>' +
-    '</div></div>';
+    el.innerHTML =
+      (backdrop ? `<div class="tv-detail-bg"><img src="${FC.IMG(backdrop, 'w1280')}" alt=""></div>` : '') +
+      `<div class="tv-detail-wrap">` +
+        (m.p ? `<img class="tv-detail-poster" src="${FC.IMG(m.p, 'w500')}" alt="${FC.esc(m.t)}">` : '') +
+        `<div class="tv-detail-info">` +
+          `<h1>${FC.esc(m.t)}</h1>` +
+          `<div class="tv-detail-meta">` +
+            `<span>${m.y || ''}</span>` +
+            (runtime ? `<span>${Math.floor(runtime / 60)}u ${runtime % 60}m</span>` : '') +
+            `<span class="mstar">${icon('star', 'icf')}${m.v ? m.v.toFixed(1) : '?'}</span>` +
+            `<span>${FC.esc(genres)}</span>` +
+            `<span class="tmatch">${FC.pct(m.consensus)}% match voor iedereen</span>` +
+          `</div>` +
+          `<p class="tv-detail-ov">${FC.esc(ov || 'Beschrijving laden...')}</p>` +
+          `<div class="tv-detail-votes">${icon('thumbUp')}<span>${votesFor(m.id)} van ${n} deelnemers hebben gestemd</span></div>` +
+          `<div class="tv-detail-actions">` +
+            (trailerKey ? `<button type="button" class="tv-action-btn focus" id="tv-play-btn">${icon('play', 'icf')}<span>Trailer afspelen (OK)</span></button>` : '') +
+          `</div>` +
+          `<div class="tv-detail-hint">Wil iedereen deze film zien? Stem op je telefoon. Druk op BACK om terug te gaan.</div>` +
+        `</div>` +
+      `</div>`;
+    const playBtn = el.querySelector('#tv-play-btn');
+    if (playBtn) playBtn.addEventListener('click', openTrailer);
     el.classList.remove('hidden');
   };
+
   paint();
   try {
     const d = await FC.tmdb('movie/' + m.id, { append_to_response: 'videos' });
     ov = d.overview || 'Geen beschrijving beschikbaar.';
-    const vids = (d.videos && d.videos.results) || [];
-    const t = vids.find(x => x.site === 'YouTube' && x.type === 'Trailer') || vids.find(x => x.site === 'YouTube');
+    runtime = d.runtime || 0;
+    backdrop = d.backdrop_path || '';
+    const t = FC.pickTrailer((d.videos && d.videos.results) || []);
     trailerKey = t ? t.key : null;
-    if(detail === m) paint();
-  } catch(e){ ov = 'Beschrijving niet beschikbaar.'; if(detail === m) paint(); }
+    if (detail === m) paint();
+  } catch (_) {
+    ov = 'Beschrijving niet beschikbaar.';
+    if (detail === m) paint();
+  }
 }
-function closeDetail(){ detail = null; $('#detail').classList.add('hidden'); }
-function openTrailer(){
-  if(!trailerKey) return;
+
+function closeDetail() {
+  detail = null;
+  $('#detail').classList.add('hidden');
+}
+
+function openTrailer() {
+  if (!trailerKey) return;
   const u = 'https://www.youtube.com/watch?v=' + trailerKey;
-  if(window.TvBridge) window.TvBridge.openExternal(u); else window.open(u, '_blank');
+  if (window.TvBridge && window.TvBridge.openExternal) window.TvBridge.openExternal(u);
+  else window.open(u, '_blank', 'noopener');
 }
-function renderLocked(m){
+
+function renderLocked(m) {
   closeDetail();
   $('#locked').innerHTML =
-    (m.p ? '<img src="' + FC.IMG(m.p, 'w500') + '" alt="">' : '') +
-    '<div class="k">✓ Iedereen is akkoord</div><h1>' + FC.esc(m.t) + '</h1>' +
-    '<p>' + (m.y || '') + ' · ★ ' + (m.v ? m.v.toFixed(1) : '?') + ' — veel kijkplezier! 🍿</p>' +
-    '<div class="hint">BACK op de afstandsbediening = nieuwe ronde</div>';
+    (m.p ? `<img src="${FC.IMG(m.p, 'w500')}" alt="${FC.esc(m.t)}">` : '') +
+    `<div class="tv-locked-kicker">${icon('checkCircle')}<span>Iedereen is akkoord</span></div>` +
+    `<h1>${FC.esc(m.t)}</h1>` +
+    `<p class="tv-locked-meta"><span>${m.y || ''}</span>${m.v ? `<span>·</span>${icon('star', 'icf')}<span>${m.v.toFixed(1)}</span>` : ''}<span>· Veel kijkplezier</span></p>` +
+    `<div class="tv-locked-hint">Druk op BACK op de afstandsbediening voor een nieuwe ronde</div>`;
   $('#locked').classList.remove('hidden');
 }
+
 window.tvKey = k => {
-  if(session && session.state === 'locked'){ if(k === 'BACK') FC.resetRound(code).catch(() => {}); return; }
-  if(detail){ if(k === 'BACK') closeDetail(); else if(k === 'ENTER') openTrailer(); return; }
+  if (bootFailed && (k === 'ENTER' || k === 'PLAY')) {
+    boot();
+    return;
+  }
+  if (session && session.state === 'locked') {
+    if (k === 'BACK') FC.resetRound(code).catch(() => {});
+    return;
+  }
+  if (detail) {
+    if (k === 'BACK') closeDetail();
+    else if (k === 'ENTER' || k === 'PLAY') {
+      if (trailerKey) openTrailer();
+    }
+    return;
+  }
   const n = ranked.length;
-  if(!n){ if(k === 'BACK' && window.TvBridge) window.TvBridge.exitApp(); return; }
-  if(k === 'LEFT' || k === 'UP') sel = (sel + n - 1) % n;
-  else if(k === 'RIGHT' || k === 'DOWN') sel = (sel + 1) % n;
-  else if(k === 'ENTER'){ openDetail(ranked[sel]); return; }
-  else if(k === 'BACK'){ if(window.TvBridge) window.TvBridge.exitApp(); return; }
+  if (!n) {
+    if (k === 'BACK' && window.TvBridge && window.TvBridge.exitApp) window.TvBridge.exitApp();
+    return;
+  }
+  if (k === 'LEFT' || k === 'UP') sel = (sel + n - 1) % n;
+  else if (k === 'RIGHT' || k === 'DOWN') sel = (sel + 1) % n;
+  else if (k === 'ENTER') { openDetail(ranked[sel]); return; }
+  else if (k === 'BACK') {
+    if (window.TvBridge && window.TvBridge.exitApp) window.TvBridge.exitApp();
+    return;
+  }
   renderRow();
 };
+
 document.addEventListener('keydown', e => {
-  const map = { ArrowLeft:'LEFT', ArrowRight:'RIGHT', ArrowUp:'UP', ArrowDown:'DOWN', Enter:'ENTER', Backspace:'BACK', Escape:'BACK' };
-  if(map[e.key]){ e.preventDefault(); window.tvKey(map[e.key]); }
+  const map = {
+    ArrowLeft: 'LEFT',
+    ArrowRight: 'RIGHT',
+    ArrowUp: 'UP',
+    ArrowDown: 'DOWN',
+    Enter: 'ENTER',
+    ' ': 'ENTER',
+    Backspace: 'BACK',
+    Escape: 'BACK'
+  };
+  if (map[e.key]) {
+    e.preventDefault();
+    window.tvKey(map[e.key]);
+  }
 });
+
 boot();
 </script>
 </body>

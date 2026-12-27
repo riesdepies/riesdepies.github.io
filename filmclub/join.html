@@ -4,260 +4,377 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0B0C11">
+<meta name="description" content="Filmclub — samen met meerdere personen een film kiezen op de TV.">
 <title>Filmclub — Samen kiezen</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230B0C11'/%3E%3Ccircle cx='12' cy='12' r='8' fill='none' stroke='%237C6AF2' stroke-width='2'/%3E%3Ccircle cx='12' cy='8' r='1.6' fill='%237C6AF2'/%3E%3Ccircle cx='15.8' cy='10.8' r='1.6' fill='%237C6AF2'/%3E%3Ccircle cx='14.3' cy='15.2' r='1.6' fill='%237C6AF2'/%3E%3Ccircle cx='9.7' cy='15.2' r='1.6' fill='%237C6AF2'/%3E%3Ccircle cx='8.2' cy='10.8' r='1.6' fill='%237C6AF2'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://api.themoviedb.org">
+<link rel="preconnect" href="https://image.tmdb.org">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style>
-:root{--bg:#0B0C11;--sur:#14161F;--sur2:#1A1D29;--line:rgba(255,255,255,.12);--ink:#F5F6FA;--dim:#A7ACBF;--faint:#70758A;--ind:#7C6AF2;--green:#3DD68C;--red:#E5484D;--star:#F0C419;--sab:env(safe-area-inset-bottom,0px)}
-*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{background:radial-gradient(90% 50% at 50% -10%,#171a2b,#0B0C11);color:var(--ink);font:15px/1.5 "Inter",system-ui,sans-serif;max-width:520px;margin:0 auto;min-height:100dvh;padding:0 16px calc(30px + var(--sab));-webkit-font-smoothing:antialiased}
-h1,h2,.brand,#hcode{font-family:"Space Grotesk","Inter",sans-serif}
-.hidden{display:none!important}
-button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
-input{font:inherit;color:inherit}
-#glow{position:fixed;left:50%;top:-30vh;width:120vmax;height:60vh;transform:translateX(-50%);background:radial-gradient(50% 50% at 50% 50%,rgba(124,106,242,.13),transparent 70%);animation:breathe 26s ease-in-out infinite alternate;pointer-events:none;z-index:0}
-#grain{position:fixed;inset:-30px;opacity:.03;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");pointer-events:none;z-index:0}
-@keyframes breathe{to{transform:translateX(-50%) translateY(4vh);opacity:.75}}
-@media (prefers-reduced-motion:reduce){#glow{animation:none}}
-header,#auth,#app{position:relative;z-index:1}
-header{display:flex;align-items:center;gap:10px;padding:18px 0 10px}
-.brand{font-size:19px;font-weight:700}.brand span{color:var(--ind)}
-#hcode{margin-left:auto;font-weight:700;letter-spacing:3px;color:var(--ind);background:rgba(124,106,242,.12);border:1px solid rgba(124,106,242,.4);padding:3px 12px;border-radius:9px;font-size:14px}
-#leave{color:var(--faint);font-size:12.5px;font-weight:600;text-decoration:underline}
-#chips{display:flex;gap:7px;flex-wrap:wrap;padding:2px 0 12px}
-.chip{background:var(--sur);border:1px solid var(--line);padding:4px 12px;border-radius:999px;font-size:12.5px;font-weight:600}
-.chip .v{color:var(--green)}
-h1{font-size:26px;line-height:1.15;margin:14px 0 8px;letter-spacing:-.3px}
-.sub{color:var(--dim);font-size:13.5px;margin-bottom:18px}
-.field{width:100%;background:var(--sur);border:1px solid var(--line);border-radius:12px;padding:13px 14px;font-size:16px;outline:none;margin-bottom:10px;color:var(--ink)}
-.field:focus{border-color:var(--ind)}
-.btn{display:block;width:100%;padding:14px;border-radius:13px;font-weight:700;font-size:15.5px;text-align:center;margin-bottom:10px}
-.btn-ind{background:var(--ind);color:#fff}
-.btn-ghost{background:var(--sur);border:1px solid var(--line);color:var(--dim)}
-.btn:active{transform:scale(.98)}
-#authmsg{color:var(--red);font-size:13px;min-height:20px;margin-top:4px}
-.tabs{display:flex;background:var(--sur);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px;margin-bottom:12px}
-.tabs button{flex:1;padding:9px;border-radius:9px;font-weight:700;font-size:13.5px;color:var(--faint)}
-.tabs button.on{background:var(--ind);color:#fff}
-#search{margin-bottom:12px}
-.card{display:flex;gap:12px;background:var(--sur);border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:10px;animation:in .25s ease}
-@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
-.card img{width:64px;height:96px;object-fit:cover;border-radius:9px;flex:none;background:var(--sur2)}
-.card .noph{width:64px;height:96px;border-radius:9px;flex:none;background:var(--sur2);display:grid;place-items:center;font-size:22px}
-.cinfo{flex:1;min-width:0}
-.cinfo b{font-size:14.5px;line-height:1.3;display:block}
-.cmeta{font-size:11.5px;color:var(--faint);margin:2px 0}
-.cown{font-size:11px;color:var(--dim);margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.match{color:var(--green);font-weight:800}
-.cbtns{display:flex;gap:7px}
-.cb{padding:7px 12px;border-radius:9px;background:var(--sur2);border:1px solid var(--line);font-size:12.5px;font-weight:700;color:var(--dim)}
-.cb:active{transform:scale(.94)}
-.cb.vote.on{background:var(--green);border-color:transparent;color:#06281a}
-.cb.watch.on{background:var(--ind);border-color:transparent;color:#fff}
-.tally{font-size:11px;color:var(--green);font-weight:700;margin-left:auto;align-self:center}
-.empty{text-align:center;color:var(--dim);font-size:13.5px;padding:30px 16px}
-.empty b{color:var(--ink)}
-#locked{background:linear-gradient(160deg,rgba(61,214,140,.14),rgba(124,106,242,.14));border:1px solid rgba(61,214,140,.4);border-radius:16px;padding:18px;text-align:center;margin-bottom:14px}
-#locked .k{color:var(--green);font-weight:800;font-size:12px;letter-spacing:2px;text-transform:uppercase}
-#locked h2{font-size:22px;margin:6px 0}
-#locked img{width:110px;border-radius:10px;margin:8px auto;display:block}
-#locked a{color:var(--ind);font-weight:700;font-size:13.5px}
-#toast{position:fixed;bottom:calc(20px + var(--sab));left:50%;transform:translateX(-50%);background:var(--sur2);border:1px solid var(--line);padding:10px 18px;border-radius:999px;font-size:13px;font-weight:600;z-index:50;white-space:nowrap}
-.hint{font-size:12px;color:var(--faint);margin:4px 0 12px}
-</style>
+<link rel="stylesheet" href="./filmclub-theme.css">
 </head>
-<body>
-<div id="glow"></div>
-<div id="grain"></div>
-<header>
-  <div class="brand">🎬 Film<span>club</span> · samen kiezen</div>
-  <div id="hcode" class="hidden"></div>
-  <button id="leave" class="hidden">verlaat</button>
-</header>
+<body class="join-mode">
 
-<section id="auth">
-  <h1>Doe mee met de TV-sessie 🍿</h1>
-  <p class="sub">Scan de QR-code op de TV of typ de sessiecode. Jullie zien allebei live dezelfde suggesties; zodra iedereen dezelfde film 👍 heeft, staat hij op de TV.</p>
-  <input class="field" id="code" placeholder="Sessiecode (6 tekens)" maxlength="6" autocapitalize="characters" autocomplete="off">
-  <input class="field" id="name" placeholder="Jouw naam" maxlength="24" autocomplete="nickname">
-  <button class="btn btn-ind" id="join">Doe mee →</button>
-  <button class="btn btn-ghost" id="google">Inloggen met Google (sync tussen apparaten)</button>
-  <div id="authmsg"></div>
-</section>
+<div id="bg" aria-hidden="true">
+  <div class="glow"></div>
+  <div class="grain"></div>
+</div>
 
-<section id="app" class="hidden">
-  <div id="chips"></div>
-  <div id="locked" class="hidden"></div>
-  <div id="pick">
-    <div class="tabs">
-      <button id="tab-samen" class="on">🤝 Samen</button>
-      <button id="tab-jij">✨ Voor jou</button>
+<div class="join-shell">
+  <header class="join-header">
+    <a href="./site.html" class="brand" aria-label="Filmclub">
+      <svg class="ic" aria-hidden="true"><use href="#i-reel"/></svg>
+      <span class="brand-name">Film<span class="accent">club</span></span>
+    </a>
+    <span class="brand-sub">Samen kiezen</span>
+    <div class="join-header-right">
+      <span id="hcode" class="code-pill hidden"></span>
+      <button type="button" id="leave" class="join-leave hidden">Verlaten</button>
     </div>
-    <p class="hint">Alleen films op iemands watchlist, zonder enkele dislike. 👍 = jouw stem; 👎 verwijdert voor iedereen; ★ = op jouw watchlist.</p>
-    <input class="field" id="search" placeholder="🔎 Film zoeken en toevoegen…" autocomplete="off">
-    <div id="results"></div>
-    <div id="list"></div>
-  </div>
-</section>
-<div id="toast" class="hidden"></div>
+  </header>
+
+  <section id="auth">
+    <div class="join-auth-card">
+      <div class="join-auth-head">
+        <div class="join-auth-icon" id="auth-ic"></div>
+        <h1>Deelnemen aan TV-sessie</h1>
+      </div>
+      <p class="join-sub">Scan de QR-code op de TV of vul de 6-tekens sessiecode in. Je persoonlijke smaakprofiel en watchlist worden automatisch meegenomen in de groepskeuze. Zodra iedereen op dezelfde film stemt, verschijnt hij groot op de TV.</p>
+      <form class="join-form" id="join-form" autocomplete="off">
+        <input class="field field-code" id="code" placeholder="SESSIECODE" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Sessiecode (6 tekens)">
+        <input class="field" id="name" placeholder="Jouw naam" maxlength="24" autocomplete="nickname" aria-label="Jouw naam">
+        <button type="submit" class="btn btn-ind btn-block" id="join">Deelnemen</button>
+      </form>
+      <div class="join-divider">of synchroniseer tussen apparaten</div>
+      <button type="button" class="btn btn-ghost btn-block" id="google">Inloggen met Google</button>
+      <div id="authmsg" class="join-msg" role="alert"></div>
+    </div>
+    <div class="join-footer-link">
+      <a href="./site.html" id="personal-link">Naar je persoonlijke filmsuggesties</a>
+    </div>
+  </section>
+
+  <section id="app" class="hidden">
+    <div id="chips" class="session-bar" aria-label="Deelnemers"></div>
+    <div id="sync-bar" class="profile-sync-bar hidden"></div>
+    <div id="locked" class="locked-panel hidden"></div>
+    <div id="pick">
+      <div class="tabs join-tabs" role="tablist">
+        <button type="button" id="tab-samen" class="on" role="tab" aria-selected="true">Samen</button>
+        <button type="button" id="tab-jij" role="tab" aria-selected="false">Voor jou</button>
+      </div>
+      <div class="join-legend" id="legend"></div>
+      <div class="join-search-box">
+        <span id="search-ic"></span>
+        <input id="search" type="search" placeholder="Film zoeken en aan je watchlist toevoegen..." autocomplete="off">
+      </div>
+      <div id="results" class="pick-list" style="margin-bottom:12px"></div>
+      <div id="list" class="pick-list"></div>
+    </div>
+  </section>
+</div>
+
+<div id="toasts" aria-live="polite"></div>
 
 <script type="module">
 import * as FC from './filmclub-core.js';
+import { mountSprite, icon, emptyHTML, createToaster, vibe, initialsOf } from './filmclub-ui.js';
+
+mountSprite();
 const $ = s => document.querySelector(s);
+const toast = createToaster($('#toasts'));
+
+$('#auth-ic').innerHTML = icon('tv');
+$('#google').innerHTML = icon('google') + '<span>Inloggen met Google</span>';
+$('#tab-samen').innerHTML = icon('users') + '<span>Samen</span>';
+$('#tab-jij').innerHTML = icon('spark') + '<span>Voor jou</span>';
+$('#search-ic').innerHTML = icon('search');
+$('#legend').innerHTML =
+  `<span>${icon('thumbUp')}Jouw stem</span>` +
+  `<span>${icon('bookmark')}Watchlist</span>` +
+  `<span>${icon('thumbDown')}Verwijder voor iedereen</span>`;
+
 let code = null, uid = null, session = null, profs = {}, unsubs = [], unSession = null;
-let tab = 'samen', byId = {}, searchTimer = null, toastTimer = null;
+let tab = 'samen', byId = {}, searchTimer = null;
 
-function toast(msg){
-  $('#toast').textContent = msg; $('#toast').classList.remove('hidden');
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => $('#toast').classList.add('hidden'), 2600);
-  if(navigator.vibrate) navigator.vibrate(8);
+function profiles() {
+  return Object.keys((session && session.participants) || {}).map(u => profs[u]).filter(Boolean);
 }
-function profiles(){ return Object.keys((session && session.participants) || {}).map(u => profs[u]).filter(Boolean); }
 
-async function start(){
+async function start() {
   const params = new URLSearchParams(location.search);
-  const urlCode = (params.get('code') || '').toUpperCase();
-  if(urlCode) $('#code').value = urlCode;
+  const urlCode = (params.get('code') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  if (urlCode) $('#code').value = urlCode;
   $('#name').value = localStorage.getItem('fc_name') || '';
   await FC.handleRedirect();
+
   const pending = sessionStorage.getItem('fc_pending');
-  if(pending){
+  if (pending) {
     sessionStorage.removeItem('fc_pending');
-    try { const p = JSON.parse(pending); await doJoin(p.code, p.name); } catch(e){ showAuth(e.message); }
-  } else if(urlCode && FC.myUid()){
-    $('#authmsg').textContent = '';
+    try {
+      const p = JSON.parse(pending);
+      if (p.code && p.code.length === 6) await doJoin(p.code, p.name);
+    } catch (e) {
+      showAuth(e.message);
+    }
   }
 }
-function showAuth(msg){
-  $('#app').classList.add('hidden'); $('#auth').classList.remove('hidden');
-  $('#hcode').classList.add('hidden'); $('#leave').classList.add('hidden');
+
+function showAuth(msg) {
+  $('#app').classList.add('hidden');
+  $('#auth').classList.remove('hidden');
+  $('#hcode').classList.add('hidden');
+  $('#leave').classList.add('hidden');
   $('#authmsg').textContent = msg || '';
 }
-async function doJoin(c, n){
-  c = (c || '').trim().toUpperCase(); n = (n || '').trim() || 'Gast';
-  if(c.length !== 6) throw new Error('Vul de 6-tekens sessiecode in.');
+
+async function doJoin(c, n) {
+  c = (c || '').trim().toUpperCase();
+  n = (n || '').trim() || 'Gast';
+  if (c.length !== 6) throw new Error('Vul de 6-tekens sessiecode in.');
   localStorage.setItem('fc_name', n);
   uid = await FC.joinSession(c, n);
   code = c;
-  $('#auth').classList.add('hidden'); $('#app').classList.remove('hidden');
-  $('#hcode').textContent = code; $('#hcode').classList.remove('hidden'); $('#leave').classList.remove('hidden');
-  unSession = FC.watchSession(code, onSession, e => toast('Verbindingsfout: ' + e.message));
+  $('#auth').classList.add('hidden');
+  $('#app').classList.remove('hidden');
+  $('#hcode').textContent = code;
+  $('#hcode').classList.remove('hidden');
+  $('#leave').classList.remove('hidden');
+  unSession = FC.watchSession(code, onSession, e => toast('Verbindingsfout: ' + e.message, { icon: 'info', color: 'var(--red)' }));
 }
-function onSession(s){
-  if(!s){ toast('TV-sessie beëindigd'); cleanup(); showAuth('De TV-sessie is beëindigd. Open de TV-app opnieuw.'); return; }
+
+function onSession(s) {
+  if (!s) {
+    toast('TV-sessie beëindigd', { icon: 'info', color: 'var(--amber)' });
+    cleanup();
+    showAuth('De TV-sessie is beëindigd. Open de TV-app opnieuw om een nieuwe sessie te starten.');
+    return;
+  }
   session = s;
   const ps = s.participants || {};
   const have = {};
   unsubs.forEach(u => { have[u.uid] = true; });
-  for(const u in ps){
-    if(!have[u]){
+  for (const u in ps) {
+    if (!have[u]) {
       const un = FC.watchProfile(u, p => { profs[u] = p; render(); }, () => {});
-      un.uid = u; unsubs.push(un);
+      un.uid = u;
+      unsubs.push(un);
     }
   }
-  unsubs = unsubs.filter(un => { if(!ps[un.uid]){ un(); delete profs[un.uid]; return false; } return true; });
+  unsubs = unsubs.filter(un => {
+    if (!ps[un.uid]) { un(); delete profs[un.uid]; return false; }
+    return true;
+  });
   render();
 }
-function cleanup(){
-  if(unSession){ unSession(); unSession = null; }
-  unsubs.forEach(un => un()); unsubs = []; profs = {}; session = null;
+
+function cleanup() {
+  if (unSession) { unSession(); unSession = null; }
+  unsubs.forEach(un => un());
+  unsubs = [];
+  profs = {};
+  session = null;
 }
-function myMovie(id){ return ((profs[uid] || {}).movies || {})[id] || {}; }
-function myVote(){ const p = (session.participants || {})[uid]; return p ? p.vote : null; }
-function tally(id){
-  const ps = Object.values(session.participants || {});
-  return ps.filter(p => String(p.vote) === String(id)).length + '/' + ps.length;
+
+function myMovie(id) {
+  return ((profs[uid] || {}).movies || {})[id] || {};
 }
-function card(m, isResult){
+
+function myVote() {
+  const p = (session && session.participants || {})[uid];
+  return p ? p.vote : null;
+}
+
+function tally(id) {
+  const ps = Object.values((session && session.participants) || {});
+  const count = ps.filter(p => String(p.vote) === String(id)).length;
+  return { count, total: ps.length, text: count + '/' + ps.length };
+}
+
+function card(m, isResult) {
   const mine = myMovie(m.id);
   const voted = String(myVote()) === String(m.id);
   byId[m.id] = m;
   const genres = (m.g || []).slice(0, 3).map(g => FC.GENRES[g]).filter(Boolean).join(' · ');
-  return '<div class="card" data-id="' + m.id + '">' +
-    (m.p ? '<img loading="lazy" src="' + FC.IMG(m.p, 'w154') + '" alt="">' : '<div class="noph">🎬</div>') +
-    '<div class="cinfo"><b>' + FC.esc(m.t) + '</b>' +
-    '<div class="cmeta">' + (m.y || '') + (m.v ? ' · ★ ' + m.v.toFixed(1) : '') + (genres ? ' · ' + FC.esc(genres) : '') +
-    (isResult ? '' : ' · <span class="match">' + FC.pct(tab === 'samen' ? m.consensus : m.personal) + '%</span>') + '</div>' +
-    (isResult ? '' : '<div class="cown">Watchlist van ' + FC.esc((m.owners || []).join(', ')) + '</div>') +
-    '<div class="cbtns">' +
-    (isResult ? '' : '<button class="cb vote' + (voted ? ' on' : '') + '" data-act="vote">👍 Deze!</button>') +
-    '<button class="cb watch' + (mine.w ? ' on' : '') + '" data-act="watch">★</button>' +
-    '<button class="cb" data-act="dislike">👎</button>' +
-    (isResult ? '' : '<span class="tally">👍 ' + tally(m.id) + '</span>') +
-    '</div></div></div>';
+  const tl = tally(m.id);
+  const score = tab === 'samen' ? m.consensus : m.personal;
+
+  return `<article class="pick-card" data-id="${m.id}">
+    <div class="pick-poster">
+      ${m.p ? `<img loading="lazy" src="${FC.IMG(m.p, 'w154')}" alt="${FC.esc(m.t)}">` : icon('film')}
+    </div>
+    <div class="pick-info">
+      <div class="pick-head">
+        <b class="pick-title">${FC.esc(m.t)}</b>
+        ${isResult ? '' : `<span class="match-badge">${FC.pct(score)}% match</span>`}
+      </div>
+      <div class="pick-meta">
+        ${m.y ? `<span>${m.y}</span>` : ''}
+        ${m.v ? `<span class="mstar">${icon('star', 'icf')}${m.v.toFixed(1)}</span>` : ''}
+        ${genres ? `<span>${FC.esc(genres)}</span>` : ''}
+      </div>
+      ${isResult ? '' : `<div class="pick-owners">Watchlist van ${FC.esc((m.owners || []).join(', '))}</div>`}
+      <div class="pick-actions">
+        ${isResult ? '' : `<button type="button" class="cb vote${voted ? ' on' : ''}" data-act="vote">${icon('thumbUp')}<span>${voted ? 'Gestemd' : 'Deze'}</span></button>`}
+        <button type="button" class="cb watch${mine.w ? ' on' : ''}" data-act="watch" aria-label="Watchlist">${icon('bookmark')}</button>
+        <button type="button" class="cb dislike" data-act="dislike" aria-label="Niet leuk">${icon('thumbDown')}</button>
+        ${isResult ? '' : `<span class="tally${tl.count ? '' : ' zero'}">${icon('thumbUp')}${tl.text}</span>`}
+      </div>
+    </div>
+  </article>`;
 }
-function render(){
-  if(!session) return;
+
+function renderSyncBar(me) {
+  const bar = $('#sync-bar');
+  if (!me) { bar.classList.add('hidden'); return; }
+  const sum = FC.computeProfileSummary(me);
+  bar.classList.remove('hidden');
+  bar.innerHTML = `${icon('spark')}<span>Smaakprofiel actief op TV: <strong>${sum.watchlist}</strong> op watchlist · <strong>${sum.likes}</strong> favorieten · <strong>${sum.entities}</strong> voorkeuren</span>`;
+}
+
+function render() {
+  if (!session) return;
   const ps = profiles();
   const parts = session.participants || {};
-  $('#chips').innerHTML = Object.values(parts).map(p =>
-    '<div class="chip">' + FC.esc(p.name) + (p.vote ? ' <span class="v">✓</span>' : '') + '</div>').join('');
-  if(session.state === 'locked' && session.lockedMovie){
+
+  $('#chips').innerHTML = Object.entries(parts).map(([u, p]) => {
+    const isMe = u === uid;
+    return `<div class="p-badge${isMe ? ' me' : ''}">
+      <span class="p-badge-ava">${FC.esc(initialsOf(p.name))}</span>
+      <span>${FC.esc(p.name)}</span>
+      ${p.vote ? `<span class="vote-state" aria-label="Heeft gestemd">${icon('check')}</span>` : '<span class="wait-state">Kiest...</span>'}
+    </div>`;
+  }).join('');
+
+  renderSyncBar(profs[uid]);
+
+  if (session.state === 'locked' && session.lockedMovie) {
     const m = session.lockedMovie;
     $('#pick').classList.add('hidden');
-    $('#locked').innerHTML = '<div class="k">✓ Iedereen is akkoord!</div>' +
-      (m.p ? '<img src="' + FC.IMG(m.p, 'w342') + '" alt="">' : '') +
-      '<h2>' + FC.esc(m.t) + '</h2><p style="color:var(--dim);font-size:13px">' + (m.y || '') + ' — veel kijkplezier! 🍿</p>' +
-      '<a href="https://www.themoviedb.org/movie/' + m.id + '" target="_blank" rel="noopener">Bekijk op TMDB →</a>' +
-      '<p style="color:var(--faint);font-size:11.5px;margin-top:8px">Nieuwe ronde? Druk BACK op de TV.</p>';
+    $('#locked').innerHTML =
+      `<div class="locked-kicker">${icon('checkCircle')}<span>Iedereen is akkoord</span></div>` +
+      (m.p ? `<img src="${FC.IMG(m.p, 'w342')}" alt="${FC.esc(m.t)}">` : '') +
+      `<h2>${FC.esc(m.t)}</h2>` +
+      `<div class="locked-meta"><span>${m.y || ''}</span>${m.v ? `<span>·</span>${icon('star', 'icf')}<span>${m.v.toFixed(1)}</span>` : ''}<span>· Veel kijkplezier</span></div>` +
+      `<div><a class="locked-link" href="https://www.themoviedb.org/movie/${m.id}" target="_blank" rel="noopener">Bekijk op TMDB ${icon('arrowRight')}</a></div>` +
+      `<p class="locked-hint">Nieuwe ronde starten? Druk op BACK op de TV-afstandsbediening.</p>`;
     $('#locked').classList.remove('hidden');
     return;
   }
-  $('#locked').classList.add('hidden'); $('#pick').classList.remove('hidden');
+
+  $('#locked').classList.add('hidden');
+  $('#pick').classList.remove('hidden');
+
   const list = (tab === 'samen' ? FC.rankAll(ps) : FC.rankFor(ps, uid)).slice(0, 12);
-  $('#list').innerHTML = list.length ? list.map(m => card(m, false)).join('')
-    : '<div class="empty"><b>Nog geen kandidaten.</b><br>Zoek hierboven een film en tik ★, of voeg films toe in de Filmclub-webapp. Ze verschijnen dan direct bij iedereen.</div>';
+  $('#list').innerHTML = list.length
+    ? list.map(m => card(m, false)).join('')
+    : emptyHTML(
+        'ticket',
+        'Nog geen kandidaten',
+        'Voeg films toe via de zoekbalk hierboven of bewaar films op je persoonlijke watchlist. Ze verschijnen direct bij iedereen in de sessie.',
+        null
+      );
 }
-async function act(a, id){
-  const m = byId[id]; if(!m || !session) return;
+
+async function act(a, id) {
+  const m = byId[id];
+  if (!m || !session) return;
   try {
-    if(a === 'vote'){
+    if (a === 'vote') {
       const nv = String(myVote()) === String(id) ? null : id;
       await FC.setVote(code, nv);
-      toast(nv ? 'Jouw stem staat! 👍' : 'Stem ingetrokken');
-    } else if(a === 'dislike'){
+      vibe(12);
+      toast(nv ? 'Jouw stem is doorgegeven' : 'Stem ingetrokken', { icon: nv ? 'thumbUp' : 'check', color: 'var(--green)' });
+    } else if (a === 'dislike') {
       await FC.setFlag(m, 'd', true);
-      toast('Verwijderd voor iedereen 👎');
-    } else if(a === 'watch'){
-      await FC.setFlag(m, 'w', !myMovie(id).w);
-      toast(myMovie(id).w ? 'Van je watchlist af' : 'Op je watchlist ★ — nu kandidaat op de TV');
+      vibe([8, 30, 8]);
+      toast('Uitgesloten voor iedereen in deze sessie', { icon: 'thumbDown', color: 'var(--dim)' });
+    } else if (a === 'watch') {
+      const added = !myMovie(id).w;
+      await FC.setFlag(m, 'w', added);
+      vibe(10);
+      toast(added ? 'Op je watchlist — nu kandidaat op de TV' : 'Van je watchlist verwijderd', { icon: 'bookmark', color: 'var(--ind)' });
     }
-  } catch(e){ toast('Fout: ' + e.message); }
+  } catch (e) {
+    toast('Actie mislukt: ' + e.message, { icon: 'info', color: 'var(--red)' });
+  }
 }
+
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]');
-  if(b){ act(b.dataset.act, b.closest('.card').dataset.id); return; }
+  if (b) {
+    const cardEl = b.closest('.pick-card');
+    if (cardEl) act(b.dataset.act, cardEl.dataset.id);
+  }
 });
-$('#tab-samen').addEventListener('click', () => { tab = 'samen'; $('#tab-samen').classList.add('on'); $('#tab-jij').classList.remove('on'); render(); });
-$('#tab-jij').addEventListener('click', () => { tab = 'jij'; $('#tab-jij').classList.add('on'); $('#tab-samen').classList.remove('on'); render(); });
+
+$('#tab-samen').addEventListener('click', () => {
+  tab = 'samen';
+  $('#tab-samen').classList.add('on');
+  $('#tab-samen').setAttribute('aria-selected', 'true');
+  $('#tab-jij').classList.remove('on');
+  $('#tab-jij').setAttribute('aria-selected', 'false');
+  render();
+});
+
+$('#tab-jij').addEventListener('click', () => {
+  tab = 'jij';
+  $('#tab-jij').classList.add('on');
+  $('#tab-jij').setAttribute('aria-selected', 'true');
+  $('#tab-samen').classList.remove('on');
+  $('#tab-samen').setAttribute('aria-selected', 'false');
+  render();
+});
+
 $('#search').addEventListener('input', () => {
   clearTimeout(searchTimer);
   const q = $('#search').value.trim();
-  if(q.length < 2){ $('#results').innerHTML = ''; return; }
+  if (q.length < 2) { $('#results').innerHTML = ''; return; }
   searchTimer = setTimeout(async () => {
     try {
       const r = await FC.tmdb('search/movie', { query: q, include_adult: 'false' });
       const res = (r.results || []).slice(0, 5).map(x => Object.assign({ id: x.id }, FC.snap(x)));
-      $('#results').innerHTML = res.length ? res.map(m => card(m, true)).join('') : '<div class="empty">Niets gevonden.</div>';
-    } catch(e){ toast('Zoeken mislukt: ' + e.message); }
-  }, 450);
+      $('#results').innerHTML = res.length
+        ? res.map(m => card(m, true)).join('')
+        : '<div class="empty" style="padding:18px"><p>Geen films gevonden voor deze zoekterm.</p></div>';
+    } catch (e) {
+      toast('Zoeken mislukt: ' + e.message, { icon: 'info', color: 'var(--red)' });
+    }
+  }, 420);
 });
-$('#join').addEventListener('click', async () => {
-  $('#join').textContent = 'Verbinden…';
-  try { await doJoin($('#code').value, $('#name').value); }
-  catch(e){ showAuth(e.message); }
-  $('#join').textContent = 'Doe mee →';
+
+$('#join-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = $('#join');
+  btn.disabled = true;
+  btn.textContent = 'Verbinden...';
+  try {
+    await doJoin($('#code').value, $('#name').value);
+  } catch (err) {
+    showAuth(err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Deelnemen';
+  }
 });
+
 $('#google').addEventListener('click', async () => {
-  sessionStorage.setItem('fc_pending', JSON.stringify({ code: $('#code').value.trim().toUpperCase(), name: $('#name').value.trim() || 'Gast' }));
-  try { await FC.googleLogin(); } catch(e){ showAuth(e.message); }
+  sessionStorage.setItem('fc_pending', JSON.stringify({
+    code: $('#code').value.trim().toUpperCase(),
+    name: $('#name').value.trim() || 'Gast'
+  }));
+  try { await FC.googleLogin(); } catch (err) { showAuth(err.message); }
 });
+
 $('#leave').addEventListener('click', async () => {
-  const c = code; cleanup(); code = null;
+  const c = code;
+  cleanup();
+  code = null;
   await FC.leaveSession(c);
   showAuth('');
 });
+
 start();
 </script>
 </body>
