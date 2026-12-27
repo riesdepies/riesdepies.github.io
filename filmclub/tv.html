@@ -13,570 +13,190 @@
 <link rel="stylesheet" href="./filmclub-theme.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
-/* ============================================================
-   TV — Zelfschalend 10-foot canvas.
-   Ontworpen op 1920×1080; JS leest de echte viewport en schaalt
-   #stage uniform (contain + centreren). Werkt op elke resolutie,
-   dichtheid en WebView-viewport, zonder aanpassing van de app.
-   Alle regels met #stage-prefix winnen van het gedeelde thema.
-   ============================================================ */
-html {
-  height: 100%;
-  -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
-}
+html { height: 100%; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 html body.tv-mode {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-  overflow: hidden;
-  overscroll-behavior: none;
-  font-size: 30px;
-  -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
+  position: fixed; inset: 0; width: 100%; height: 100%;
+  display: block; overflow: hidden; overscroll-behavior: none; font-size: 30px;
+  -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
 }
 #stage {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 1920px;
-  height: 1080px;
-  transform-origin: 0 0;
-  transform: scale(.5);
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
+  position: absolute; left: 0; top: 0; width: 1920px; height: 1080px;
+  transform-origin: 0 0; transform: scale(.5); z-index: 1;
+  display: flex; flex-direction: column;
 }
-/* Header */
-#stage .tv-header {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 32px;
-  padding: 40px 72px 12px;
-}
+#stage .tv-header { flex: none; display: flex; align-items: center; gap: 32px; padding: 40px 72px 12px; }
 #stage .tv-header .brand { gap: 14px; }
 #stage .tv-header .brand .ic { width: 48px; height: 48px; }
 #stage .tv-header .brand-name { font-size: 45px; letter-spacing: -.4px; }
-#stage .brand-sub {
-  font-size: 17px;
-  letter-spacing: 1.4px;
-  padding: 4px 14px;
-  border-radius: 10px;
-}
+#stage .brand-sub { font-size: 17px; letter-spacing: 1.4px; padding: 4px 14px; border-radius: 10px; }
 #stage .tv-code-pill {
-  font-family: var(--font-display);
-  font-size: 36px;
-  font-weight: 700;
-  letter-spacing: 9px;
-  color: var(--ind);
-  background: rgba(124, 106, 242, .12);
-  border: 1px solid rgba(124, 106, 242, .42);
-  padding: 6px 28px;
-  border-radius: 16px;
+  font-family: var(--font-display); font-size: 36px; font-weight: 700; letter-spacing: 9px;
+  color: var(--ind); background: rgba(124,106,242,.12); border: 1px solid rgba(124,106,242,.42);
+  padding: 6px 28px; border-radius: 16px;
 }
-#stage .tv-chips {
-  display: flex;
-  gap: 14px;
-  margin-left: auto;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
+#stage .tv-chips { display: flex; gap: 14px; margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
 #stage .tv-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  background: var(--sur);
-  border: 1px solid var(--line2);
-  padding: 9px 22px 9px 12px;
-  border-radius: 999px;
-  font-size: 24px;
-  font-weight: 600;
+  display: inline-flex; align-items: center; gap: 12px; background: var(--sur);
+  border: 1px solid var(--line2); padding: 9px 22px 9px 12px; border-radius: 999px;
+  font-size: 24px; font-weight: 600;
 }
 #stage .tv-chip-ava {
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: var(--sur3);
-  color: var(--dim);
-  font-size: 18px;
-  font-weight: 700;
+  width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--sur3); color: var(--dim); font-size: 18px; font-weight: 700;
 }
 #stage .tv-chip .v { color: var(--green); display: inline-flex; align-items: center; }
 #stage .tv-chip .v .ic { width: 24px; height: 24px; }
 #stage .tv-chip .w { color: var(--faint); font-size: 20px; font-weight: 500; }
-/* Statusregel */
 #stage .tv-status {
-  flex: none;
-  padding: 0 72px;
-  color: var(--faint);
-  font-size: 24px;
-  min-height: 36px;
-  display: flex;
-  align-items: center;
-  gap: 14px;
+  flex: none; padding: 0 72px; color: var(--faint); font-size: 24px; min-height: 36px;
+  display: flex; align-items: center; gap: 14px;
 }
 #stage .tv-status.error { color: var(--red); }
-/* Wachtscherm */
 #stage .tv-wait {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 96px;
-  padding: 24px 96px 48px;
+  flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center;
+  gap: 96px; padding: 24px 96px 48px;
 }
 #stage .tv-qr-card {
-  width: 405px;
-  height: 405px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #FFFFFF;
-  padding: 30px;
-  border-radius: 30px;
-  flex: none;
-  box-shadow: 0 36px 90px -27px rgba(0, 0, 0, .85), 0 0 0 2px rgba(124, 106, 242, .28);
+  width: 405px; height: 405px; display: flex; align-items: center; justify-content: center;
+  background: #FFFFFF; padding: 30px; border-radius: 30px; flex: none;
+  box-shadow: 0 36px 90px -27px rgba(0,0,0,.85), 0 0 0 2px rgba(124,106,242,.28);
   animation: tvin .5s var(--ease) backwards;
 }
 #stage .tv-qr-card img, #stage .tv-qr-card canvas { display: block; border-radius: 8px; }
-#stage .tv-qr-loading {
-  color: #4A4E63;
-  font-family: var(--font-display);
-  font-size: 24px;
-  font-weight: 600;
-  letter-spacing: .04em;
-}
-#stage .tv-wait-copy {
-  max-width: 1150px;
-  min-width: 0;
-  animation: tvin .5s var(--ease) .08s backwards;
-}
-#stage .tv-wait-copy h1 {
-  font-size: 66px;
-  line-height: 1.08;
-  letter-spacing: -.6px;
-  margin-bottom: 20px;
-}
-#stage .tv-wait-copy p {
-  color: var(--dim);
-  font-size: 30px;
-  line-height: 1.5;
-  margin-bottom: 14px;
-}
-#stage .tv-join-url {
-  color: var(--ind);
-  font-weight: 700;
-  font-size: 30px;
-  overflow-wrap: anywhere;
-  margin: 6px 0 14px;
-}
+#stage .tv-qr-loading { color: #4A4E63; font-family: var(--font-display); font-size: 24px; font-weight: 600; letter-spacing: .04em; }
+#stage .tv-wait-copy { max-width: 1150px; min-width: 0; animation: tvin .5s var(--ease) .08s backwards; }
+#stage .tv-wait-copy h1 { font-size: 66px; line-height: 1.08; letter-spacing: -.6px; margin-bottom: 20px; }
+#stage .tv-wait-copy p { color: var(--dim); font-size: 30px; line-height: 1.5; margin-bottom: 14px; }
+#stage .tv-join-url { color: var(--ind); font-weight: 700; font-size: 30px; overflow-wrap: anywhere; margin: 6px 0 14px; }
 #stage .tv-big-code {
-  font-family: var(--font-display);
-  font-size: 96px;
-  font-weight: 700;
-  letter-spacing: 20px;
-  color: var(--ink);
-  margin: 12px 0 26px;
+  font-family: var(--font-display); font-size: 96px; font-weight: 700; letter-spacing: 20px;
+  color: var(--ink); margin: 12px 0 26px;
 }
-#stage .tv-steps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px 34px;
-  margin-top: 10px;
-  color: var(--dim);
-  font-size: 24px;
-}
+#stage .tv-steps { display: flex; flex-wrap: wrap; gap: 16px 34px; margin-top: 10px; color: var(--dim); font-size: 24px; }
 #stage .tv-step { display: inline-flex; align-items: center; gap: 12px; }
 #stage .tv-step-n {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-family: var(--font-display);
-  font-size: 19px;
-  font-weight: 700;
-  background: var(--ind-soft);
-  border: 1px solid rgba(124, 106, 242, .45);
-  color: var(--ind);
+  width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
+  font-family: var(--font-display); font-size: 19px; font-weight: 700;
+  background: var(--ind-soft); border: 1px solid rgba(124,106,242,.45); color: var(--ind);
 }
-#stage .tv-wait-live {
-  display: inline-flex;
-  align-items: center;
-  gap: 14px;
-  margin-top: 28px;
-  color: var(--faint);
-  font-size: 22px;
-  font-weight: 500;
-}
+#stage .tv-wait-live { display: inline-flex; align-items: center; gap: 14px; margin-top: 28px; color: var(--faint); font-size: 22px; font-weight: 500; }
 #stage .tv-wait-live .dot {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--ind);
-  box-shadow: 0 0 0 0 rgba(124, 106, 242, .5);
-  animation: tvpulse 1.8s ease-out infinite;
+  width: 12px; height: 12px; border-radius: 50%; background: var(--ind);
+  box-shadow: 0 0 0 0 rgba(124,106,242,.5); animation: tvpulse 1.8s ease-out infinite;
 }
-@keyframes tvpulse {
-  70% { box-shadow: 0 0 0 16px rgba(124, 106, 242, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(124, 106, 242, 0); }
-}
-@keyframes tvin {
-  from { opacity: 0; transform: translateY(16px); }
-  to { opacity: 1; transform: none; }
-}
+@keyframes tvpulse { 70% { box-shadow: 0 0 0 16px rgba(124,106,242,0); } 100% { box-shadow: 0 0 0 0 rgba(124,106,242,0); } }
+@keyframes tvin { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 @keyframes tvfade { from { opacity: 0; } }
-/* Filmrail */
-#stage .tv-rail-wrap {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: 8px 0 24px;
-}
-#stage .tv-rail-head {
-  flex: none;
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 30px;
-  padding: 0 72px 20px;
-}
+#stage .tv-rail-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; padding: 8px 0 24px; }
+#stage .tv-rail-head { flex: none; display: flex; align-items: baseline; justify-content: space-between; gap: 30px; padding: 0 72px 20px; }
 #stage .tv-rail-head h2 { font-size: 40px; color: var(--ink); font-weight: 700; }
 #stage .tv-rail-sub { color: var(--faint); font-size: 24px; }
 #stage .tv-rail {
-  display: flex;
-  align-items: flex-start;
-  gap: 40px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  padding: 26px 72px 42px;
-  scroll-behavior: smooth;
-  scrollbar-width: thin;
-  scrollbar-color: var(--sur3) transparent;
+  display: flex; align-items: flex-start; gap: 40px; overflow-x: auto; overflow-y: hidden;
+  padding: 26px 72px 42px; scroll-behavior: smooth;
+  scrollbar-width: thin; scrollbar-color: var(--sur3) transparent;
 }
 #stage .tv-rail::-webkit-scrollbar { height: 8px; }
 #stage .tv-rail::-webkit-scrollbar-track { background: transparent; }
 #stage .tv-rail::-webkit-scrollbar-thumb { background: var(--sur3); border-radius: 8px; }
 #stage .tv-rail::-webkit-scrollbar-thumb:hover { background: var(--ind2); }
-#stage .tv-poster {
-  flex: none;
-  width: 321px;
-  cursor: pointer;
-  position: relative;
-  transition: transform .2s var(--ease);
-  animation: tvin .4s var(--ease) backwards;
-}
+#stage .tv-poster { flex: none; width: 321px; cursor: pointer; position: relative; transition: transform .2s var(--ease); animation: tvin .4s var(--ease) backwards; }
 #stage .tv-poster-frame {
-  width: 321px;
-  height: 482px;
-  border-radius: 20px;
-  overflow: hidden;
-  background: var(--sur);
-  border: 4px solid var(--line2);
-  position: relative;
-  box-shadow: 0 21px 51px -21px rgba(0, 0, 0, .85);
-  transition: border-color .2s, box-shadow .2s;
+  width: 321px; height: 482px; border-radius: 20px; overflow: hidden; background: var(--sur);
+  border: 4px solid var(--line2); position: relative;
+  box-shadow: 0 21px 51px -21px rgba(0,0,0,.85); transition: border-color .2s, box-shadow .2s;
 }
 #stage .tv-poster-frame img { width: 100%; height: 100%; object-fit: cover; }
 #stage .tv-poster-ph {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  padding: 24px;
-  text-align: center;
-  color: var(--dim);
-  font-size: 22px;
-  font-weight: 600;
-  background: linear-gradient(165deg, #1B1E2C, #12141D);
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 14px; padding: 24px; text-align: center; color: var(--dim);
+  font-size: 22px; font-weight: 600; background: linear-gradient(165deg, #1B1E2C, #12141D);
 }
 #stage .tv-poster-ph .ic { width: 44px; height: 44px; color: var(--faint); }
 #stage .tv-poster.sel { transform: scale(1.06); z-index: 2; }
-#stage .tv-poster.sel .tv-poster-frame {
-  border-color: var(--ind);
-  box-shadow: 0 0 0 8px rgba(124, 106, 242, .28), 0 33px 66px -18px #000;
-}
+#stage .tv-poster.sel .tv-poster-frame { border-color: var(--ind); box-shadow: 0 0 0 8px rgba(124,106,242,.28), 0 33px 66px -18px #000; }
 #stage .tv-rank {
-  position: absolute;
-  top: -16px;
-  left: -16px;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: var(--ind);
-  color: #fff;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 27px;
-  display: grid;
-  place-items: center;
-  z-index: 3;
-  box-shadow: 0 9px 24px rgba(0, 0, 0, .6);
+  position: absolute; top: -16px; left: -16px; width: 56px; height: 56px; border-radius: 50%;
+  background: var(--ind); color: #fff; font-family: var(--font-display); font-weight: 700;
+  font-size: 27px; display: grid; place-items: center; z-index: 3; box-shadow: 0 9px 24px rgba(0,0,0,.6);
 }
 #stage .tv-match {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  background: rgba(5, 5, 7, .84);
-  border: 1px solid rgba(61, 214, 140, .35);
-  color: var(--green);
-  font-weight: 700;
-  font-size: 21px;
-  padding: 5px 14px;
-  border-radius: 12px;
-  z-index: 2;
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  position: absolute; top: 14px; right: 14px; background: rgba(5,5,7,.84);
+  border: 1px solid rgba(61,214,140,.35); color: var(--green); font-weight: 700; font-size: 21px;
+  padding: 5px 14px; border-radius: 12px; z-index: 2;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
 }
 #stage .tv-votes {
-  position: absolute;
-  bottom: 14px;
-  left: 14px;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  background: rgba(5, 5, 7, .86);
-  border: 1px solid rgba(255, 255, 255, .16);
-  color: var(--ink);
-  font-size: 20px;
-  font-weight: 700;
-  padding: 5px 14px;
-  border-radius: 12px;
-  z-index: 2;
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  position: absolute; bottom: 14px; left: 14px; display: inline-flex; align-items: center; gap: 8px;
+  background: rgba(5,5,7,.86); border: 1px solid rgba(255,255,255,.16); color: var(--ink);
+  font-size: 20px; font-weight: 700; padding: 5px 14px; border-radius: 12px; z-index: 2;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
 }
 #stage .tv-votes .ic { width: 20px; height: 20px; color: var(--green); }
-#stage .tv-poster-title {
-  display: block;
-  margin-top: 16px;
-  font-size: 26px;
-  font-weight: 600;
-  line-height: 1.3;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-#stage .tv-poster-meta {
-  display: block;
-  margin-top: 4px;
-  color: var(--faint);
-  font-size: 20px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-#stage .tv-empty {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  padding: 40px 0;
-  color: var(--dim);
-  font-size: 28px;
-}
+#stage .tv-poster-title { display: block; margin-top: 16px; font-size: 26px; font-weight: 600; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#stage .tv-poster-meta { display: block; margin-top: 4px; color: var(--faint); font-size: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#stage .tv-empty { display: flex; align-items: center; gap: 20px; padding: 40px 0; color: var(--dim); font-size: 28px; }
 #stage .tv-empty .ic { width: 42px; height: 42px; color: var(--ind); }
-/* Onderbalk — normale flex-voet binnen het canvas, overlapt nooit */
 #stage .tv-hints {
-  position: relative;
-  flex: none;
-  z-index: 10;
-  padding: 20px 72px 26px;
-  background: rgba(11, 12, 17, .92);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  border-top: 1px solid var(--line);
-  color: var(--dim);
-  font-size: 22px;
-  display: flex;
-  align-items: center;
-  gap: 42px;
+  position: relative; flex: none; z-index: 10; padding: 20px 72px 26px;
+  background: rgba(11,12,17,.92); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  border-top: 1px solid var(--line); color: var(--dim); font-size: 22px;
+  display: flex; align-items: center; gap: 42px;
 }
 #stage .tv-hint-item { display: inline-flex; align-items: center; gap: 12px; }
 #stage .kbd {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 12px;
-  border-radius: 9px;
-  background: var(--sur2);
-  border: 1px solid var(--line2);
-  color: var(--ink);
-  font-family: var(--font-display);
-  font-size: 19px;
-  font-weight: 700;
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 9px;
+  background: var(--sur2); border: 1px solid var(--line2); color: var(--ink);
+  font-family: var(--font-display); font-size: 19px; font-weight: 700;
 }
 #stage .kbd .ic { width: 20px; height: 20px; }
-/* Detail-overlay — absoluut binnen het canvas */
 #stage .tv-detail {
-  position: absolute;
-  inset: 0;
-  z-index: 40;
-  background: rgba(8, 9, 13, .96);
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  animation: tvfade .25s ease;
+  position: absolute; inset: 0; z-index: 40; background: rgba(8,9,13,.96);
+  overflow: hidden; display: flex; align-items: center; animation: tvfade .25s ease;
 }
-#stage .tv-detail-bg {
-  position: absolute;
-  inset: 0;
-  opacity: .22;
-  filter: blur(24px);
-  transform: scale(1.06);
-  pointer-events: none;
-}
+#stage .tv-detail-bg { position: absolute; inset: 0; opacity: .22; filter: blur(24px); transform: scale(1.06); pointer-events: none; }
 #stage .tv-detail-bg img { width: 100%; height: 100%; object-fit: cover; }
-#stage .tv-detail-wrap {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  gap: 66px;
-  padding: 72px 96px;
-  max-width: 1830px;
-  margin: 0 auto;
-  align-items: center;
-}
-#stage .tv-detail-poster {
-  width: 435px;
-  border-radius: 24px;
-  flex: none;
-  box-shadow: 0 42px 96px -30px #000;
-  border: 1px solid var(--line2);
-}
+#stage .tv-detail-wrap { position: relative; z-index: 1; display: flex; gap: 66px; padding: 72px 96px; max-width: 1830px; margin: 0 auto; align-items: center; }
+#stage .tv-detail-poster { width: 435px; border-radius: 24px; flex: none; box-shadow: 0 42px 96px -30px #000; border: 1px solid var(--line2); }
 #stage .tv-detail-info { flex: 1; min-width: 0; }
 #stage .tv-detail-info h1 {
-  font-size: 63px;
-  line-height: 1.08;
-  margin-bottom: 18px;
-  letter-spacing: -.5px;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  font-size: 63px; line-height: 1.08; margin-bottom: 18px; letter-spacing: -.5px;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
-#stage .tv-detail-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 20px;
-  color: var(--dim);
-  font-size: 28px;
-  margin-bottom: 24px;
-}
-#stage .tv-detail-meta .mstar {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--ink);
-  font-weight: 700;
-}
+#stage .tv-detail-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; color: var(--dim); font-size: 28px; margin-bottom: 24px; }
+#stage .tv-detail-meta .mstar { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); font-weight: 700; }
 #stage .tv-detail-meta .mstar .ic { width: 24px; height: 24px; color: var(--star); }
 #stage .tv-detail-meta .tmatch { color: var(--green); font-weight: 700; }
-#stage .tv-detail-ov {
-  color: var(--dim);
-  font-size: 28px;
-  line-height: 1.6;
-  max-height: 300px;
-  overflow: hidden;
-  margin-bottom: 28px;
-}
-#stage .tv-detail-votes {
-  display: inline-flex;
-  align-items: center;
-  gap: 14px;
-  font-size: 28px;
-  margin-bottom: 28px;
-  color: var(--ink);
-}
+#stage .tv-detail-ov { color: var(--dim); font-size: 28px; line-height: 1.6; max-height: 300px; overflow: hidden; margin-bottom: 28px; }
+#stage .tv-detail-votes { display: inline-flex; align-items: center; gap: 14px; font-size: 28px; margin-bottom: 28px; color: var(--ink); }
 #stage .tv-detail-votes .ic { width: 30px; height: 30px; color: var(--green); }
-#stage .tv-detail-actions {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  margin-bottom: 24px;
-}
+#stage .tv-detail-actions { display: flex; align-items: center; gap: 20px; margin-bottom: 24px; }
 #stage .tv-action-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 15px;
-  background: var(--ind);
-  color: #fff;
-  font-weight: 700;
-  font-size: 28px;
-  padding: 20px 40px;
-  border-radius: 16px;
-  border: 3px solid transparent;
-  transition: all .16s var(--ease);
+  display: inline-flex; align-items: center; gap: 15px; background: var(--ind); color: #fff;
+  font-weight: 700; font-size: 28px; padding: 20px 40px; border-radius: 16px;
+  border: 3px solid transparent; transition: all .16s var(--ease);
 }
-#stage .tv-action-btn.focus,
-#stage .tv-action-btn:focus {
-  background: var(--ind-lite);
-  border-color: #fff;
-  box-shadow: 0 0 0 7px rgba(124, 106, 242, .35);
-}
+#stage .tv-action-btn.focus, #stage .tv-action-btn:focus { background: var(--ind-lite); border-color: #fff; box-shadow: 0 0 0 7px rgba(124,106,242,.35); }
 #stage .tv-action-btn .ic { width: 27px; height: 27px; }
 #stage .tv-detail-hint { color: var(--faint); font-size: 24px; }
-/* Gekozen film */
 #stage .tv-locked {
-  position: absolute;
-  inset: 0;
-  z-index: 50;
-  background: radial-gradient(75% 65% at 50% 35%, rgba(124, 106, 242, .18), rgba(8, 9, 13, .98) 72%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 60px;
-  animation: tvfade .3s ease;
+  position: absolute; inset: 0; z-index: 50;
+  background: radial-gradient(75% 65% at 50% 35%, rgba(124,106,242,.18), rgba(8,9,13,.98) 72%);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; padding: 60px; animation: tvfade .3s ease;
 }
 #stage .tv-locked img {
-  width: 360px;
-  border-radius: 26px;
-  box-shadow: 0 0 120px rgba(124, 106, 242, .42), 0 36px 90px -24px #000;
-  border: 1px solid rgba(124, 106, 242, .4);
-  margin-bottom: 30px;
+  width: 360px; border-radius: 26px;
+  box-shadow: 0 0 120px rgba(124,106,242,.42), 0 36px 90px -24px #000;
+  border: 1px solid rgba(124,106,242,.4); margin-bottom: 30px;
 }
-#stage .tv-locked-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 14px;
-  color: var(--green);
-  font-weight: 700;
-  font-size: 30px;
-  letter-spacing: 4px;
-  text-transform: uppercase;
-}
+#stage .tv-locked-kicker { display: inline-flex; align-items: center; gap: 14px; color: var(--green); font-weight: 700; font-size: 30px; letter-spacing: 4px; text-transform: uppercase; }
 #stage .tv-locked-kicker .ic { width: 36px; height: 36px; }
 #stage .tv-locked h1 {
-  font-size: 78px;
-  line-height: 1.06;
-  max-width: 1350px;
-  letter-spacing: -.5px;
-  margin: 14px 0;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  font-size: 78px; line-height: 1.06; max-width: 1350px; letter-spacing: -.5px; margin: 14px 0;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
-#stage .tv-locked-meta {
-  display: inline-flex;
-  align-items: center;
-  gap: 14px;
-  color: var(--dim);
-  font-size: 33px;
-}
+#stage .tv-locked-meta { display: inline-flex; align-items: center; gap: 14px; color: var(--dim); font-size: 33px; }
 #stage .tv-locked-meta .ic { width: 27px; height: 27px; color: var(--star); }
 #stage .tv-locked-hint { color: var(--faint); font-size: 24px; margin-top: 32px; }
 </style>
@@ -606,13 +226,13 @@ html body.tv-mode {
 </div>
 <div class="tv-wait-copy">
 <h1>Scan om samen te kiezen</h1>
-<p>Scan de QR-code met je telefoon om deel te nemen. Ieders persoonlijke smaakprofiel en watchlist worden gecombineerd; zodra iedereen op dezelfde film stemt, staat hij groot op het scherm.</p>
+<p>Scan de QR-code met je telefoon — je komt direct in de Filmclub-app en krijgt meteen groepssuggesties. Je kunt gewoon blijven browsen; jouw smaakprofiel en watchlist wegen mee. Zodra iedereen op dezelfde film stemt, staat hij groot op het scherm.</p>
 <p class="tv-join-url" id="joinurl"></p>
 <p>Of voer de sessiecode handmatig in:</p>
 <div class="tv-big-code" id="bigcode"></div>
 <div class="tv-steps">
-<span class="tv-step"><span class="tv-step-n">1</span>Scan QR-code</span>
-<span class="tv-step"><span class="tv-step-n">2</span>Stem op je telefoon</span>
+<span class="tv-step"><span class="tv-step-n">1</span>Scan &amp; join in de app</span>
+<span class="tv-step"><span class="tv-step-n">2</span>Krijg groepssuggesties</span>
 <span class="tv-step"><span class="tv-step-n">3</span>Iedereen akkoord = gekozen</span>
 </div>
 <div class="tv-wait-live"><span class="dot"></span>Wachten op deelnemers — de filmrail verschijnt zodra iemand meedoet</div>
@@ -639,13 +259,6 @@ html body.tv-mode {
 </div>
 
 <script>
-/* ============================================================
-   Viewport-fit: leest de echte apparaatresolutie (CSS-viewport)
-   en schaalt het 1920×1080-canvas uniform, gecentreerd, met
-   letterboxing waar nodig. Draait vóór de eerste paint en bij
-   elke viewportwijziging — ook late WebView-layouts worden
-   opgevangen. De native app kan optioneel window.tvFit() roepen.
-   ============================================================ */
 (function () {
 var W = 1920, H = 1080;
 function fit() {
@@ -672,7 +285,6 @@ window.visualViewport.addEventListener('scroll', fit);
 if (window.screen && screen.orientation && screen.orientation.addEventListener) {
 screen.orientation.addEventListener('change', fit);
 }
-/* Sommige Android WebViews rapporteren hun definitieve maat pas laat */
 [60, 250, 800, 2000].forEach(function (ms) { setTimeout(fit, ms); });
 })();
 </script>
@@ -699,14 +311,10 @@ await FC.ensureUser();
 code = await FC.createSession();
 $('#code').textContent = code;
 $('#bigcode').textContent = code;
-const url = FC.cfg.baseUrl + '/join.html?code=' + code;
+const url = FC.cfg.baseUrl + '/site.html?code=' + code;
 $('#joinurl').textContent = url.replace('https://', '');
 makeQR(url);
-FC.watchSession(
-code,
-onSession,
-e => setStatus('Verbindingsfout: ' + e.message, true)
-);
+FC.watchSession(code, onSession, e => setStatus('Verbindingsfout: ' + e.message, true));
 setStatus('');
 } catch (e) {
 bootFailed = true;
@@ -724,50 +332,28 @@ function makeQR(url) {
 const qrEl = $('#qr');
 qrEl.innerHTML = '';
 try {
-new QRCode(qrEl, {
-text: url,
-width: 345,
-height: 345,
-colorDark: '#0B0C11',
-colorLight: '#FFFFFF'
-});
+new QRCode(qrEl, { text: url, width: 345, height: 345, colorDark: '#0B0C11', colorLight: '#FFFFFF' });
 } catch (_) {
 qrEl.innerHTML = `<img width="345" height="345" alt="QR-code" src="https://api.qrserver.com/v1/create-qr-code/?size=345x345&color=0B0C11&bgcolor=FFFFFF&data=${encodeURIComponent(url)}">`;
 }
 }
 function onSession(s) {
-if (!s) {
-setStatus('Sessie verlopen — herstart de TV-app voor een nieuwe sessie.', true);
-return;
-}
+if (!s) { setStatus('Sessie verlopen — herstart de TV-app voor een nieuwe sessie.', true); return; }
 session = s;
 const ps = s.participants || {};
 for (const uid in ps) {
 if (!unsubs[uid]) {
-unsubs[uid] = FC.watchProfile(
-uid,
-p => { profs[uid] = p; recompute(); },
-() => {
+unsubs[uid] = FC.watchProfile(uid, p => { profs[uid] = p; recompute(); }, () => {
 if (unsubs[uid]) { unsubs[uid](); delete unsubs[uid]; }
-delete profs[uid];
-recompute();
-}
-);
+delete profs[uid]; recompute();
+});
 }
 }
 for (const uid in unsubs) {
-if (!ps[uid]) {
-unsubs[uid]();
-delete unsubs[uid];
-delete profs[uid];
+if (!ps[uid]) { unsubs[uid](); delete unsubs[uid]; delete profs[uid]; }
 }
-}
-if (s.state === 'locked' && s.lockedMovie) {
-renderLocked(s.lockedMovie);
-} else {
-$('#locked').classList.add('hidden');
-recompute();
-}
+if (s.state === 'locked' && s.lockedMovie) renderLocked(s.lockedMovie);
+else { $('#locked').classList.add('hidden'); recompute(); }
 renderChips();
 }
 function profiles() {
@@ -780,10 +366,7 @@ const n = Object.keys((session && session.participants) || {}).length;
 $('#wait').classList.toggle('hidden', n > 0);
 $('#rowwrap').classList.toggle('hidden', n === 0);
 if (sel >= ranked.length) sel = Math.max(0, ranked.length - 1);
-renderRow();
-renderChips();
-maybeLock(ps);
-scheduleProps();
+renderRow(); renderChips(); maybeLock(ps); scheduleProps();
 }
 function votesFor(id) {
 const ps = (session && session.participants) || {};
@@ -792,11 +375,8 @@ return Object.values(ps).filter(p => String(p.vote) === String(id)).length;
 function renderChips() {
 const ps = (session && session.participants) || {};
 $('#chips').innerHTML = Object.values(ps).map(p =>
-`<div class="tv-chip">` +
-`<span class="tv-chip-ava">${FC.esc(initialsOf(p.name))}</span>` +
-`<span>${FC.esc(p.name)}</span>` +
-(p.vote ? `<span class="v" aria-label="Gestemd">${icon('check')}</span>` : `<span class="w">Kiest...</span>`) +
-`</div>`
+`<div class="tv-chip"><span class="tv-chip-ava">${FC.esc(initialsOf(p.name))}</span><span>${FC.esc(p.name)}</span>` +
+(p.vote ? `<span class="v" aria-label="Gestemd">${icon('check')}</span>` : `<span class="w">Kiest...</span>`) + `</div>`
 ).join('');
 }
 function renderRow() {
@@ -805,25 +385,16 @@ $('#row').innerHTML = ranked.length
 ? ranked.map((m, i) => {
 const vc = votesFor(m.id);
 return `<div class="tv-poster${i === sel ? ' sel' : ''}" data-i="${i}" style="animation-delay:${Math.min(i * 45, 360)}ms">` +
-`<div class="tv-rank">${i + 1}</div>` +
-`<div class="tv-poster-frame">` +
-(m.p
-? `<img src="${FC.IMG(m.p, 'w342')}" alt="${FC.esc(m.t)}">`
-: `<div class="tv-poster-ph">${icon('film')}<span>${FC.esc(m.t)}</span></div>`) +
+`<div class="tv-rank">${i + 1}</div><div class="tv-poster-frame">` +
+(m.p ? `<img src="${FC.IMG(m.p, 'w342')}" alt="${FC.esc(m.t)}">` : `<div class="tv-poster-ph">${icon('film')}<span>${FC.esc(m.t)}</span></div>`) +
 `<div class="tv-match">${FC.pct(m.consensus)}%</div>` +
 (vc ? `<div class="tv-votes">${icon('thumbUp')}<span>${vc}/${n}</span></div>` : '') +
-`</div>` +
-`<b class="tv-poster-title">${FC.esc(m.t)}</b>` +
-`<span class="tv-poster-meta">${m.y || ''}${m.y ? ' · ' : ''}Watchlist: ${FC.esc((m.owners || []).join(', '))}</span>` +
-`</div>`;
+`</div><b class="tv-poster-title">${FC.esc(m.t)}</b>` +
+`<span class="tv-poster-meta">${m.y || ''}${m.y ? ' · ' : ''}Watchlist: ${FC.esc((m.owners || []).join(', '))}</span></div>`;
 }).join('')
 : `<div class="tv-empty">${icon('bookmark')}<span>Nog geen kandidaten. Voeg films toe aan je watchlist op je telefoon — ze verschijnen hier direct.</span></div>`;
 document.querySelectorAll('.tv-poster').forEach(el => {
-el.addEventListener('click', () => {
-sel = +el.dataset.i;
-renderRow();
-openDetail(ranked[sel]);
-});
+el.addEventListener('click', () => { sel = +el.dataset.i; renderRow(); openDetail(ranked[sel]); });
 });
 const active = document.querySelector('.tv-poster.sel');
 if (active) active.scrollIntoView({ inline: 'center', block: 'nearest' });
@@ -835,12 +406,7 @@ if (!parts.length) return;
 const v = parts[0].vote;
 if (!v || !parts.every(p => String(p.vote) === String(v))) return;
 const m = ranked.find(x => String(x.id) === String(v)) || FC.buildPool(ps).find(x => String(x.id) === String(v));
-if (m) {
-FC.hostSet(code, {
-state: 'locked',
-lockedMovie: { id: m.id, t: m.t, p: m.p, y: m.y, v: m.v }
-}).catch(() => {});
-}
+if (m) FC.hostSet(code, { state: 'locked', lockedMovie: { id: m.id, t: m.t, p: m.p, y: m.y, v: m.v } }).catch(() => {});
 }
 function scheduleProps() {
 clearTimeout(pushTimer);
@@ -848,16 +414,12 @@ pushTimer = setTimeout(() => {
 if (!session || session.state === 'locked') return;
 const ids = ranked.map(m => m.id);
 const j = JSON.stringify(ids);
-if (j !== lastProps) {
-lastProps = j;
-FC.hostSet(code, { proposals: ids }).catch(() => {});
-}
+if (j !== lastProps) { lastProps = j; FC.hostSet(code, { proposals: ids }).catch(() => {}); }
 }, 800);
 }
 async function openDetail(m) {
 if (!m) return;
-detail = m;
-trailerKey = null;
+detail = m; trailerKey = null;
 const n = Object.keys((session && session.participants) || {}).length;
 let ov = '', runtime = 0, backdrop = '';
 const genres = (m.g || []).map(g => FC.GENRES[g]).filter(Boolean).join(' · ');
@@ -867,23 +429,16 @@ el.innerHTML =
 (backdrop ? `<div class="tv-detail-bg"><img src="${FC.IMG(backdrop, 'w1280')}" alt=""></div>` : '') +
 `<div class="tv-detail-wrap">` +
 (m.p ? `<img class="tv-detail-poster" src="${FC.IMG(m.p, 'w500')}" alt="${FC.esc(m.t)}">` : '') +
-`<div class="tv-detail-info">` +
-`<h1>${FC.esc(m.t)}</h1>` +
-`<div class="tv-detail-meta">` +
+`<div class="tv-detail-info"><h1>${FC.esc(m.t)}</h1><div class="tv-detail-meta">` +
 `<span>${m.y || ''}</span>` +
 (runtime ? `<span>${Math.floor(runtime / 60)}u ${runtime % 60}m</span>` : '') +
 `<span class="mstar">${icon('star', 'icf')}${m.v ? m.v.toFixed(1) : '?'}</span>` +
-`<span>${FC.esc(genres)}</span>` +
-`<span class="tmatch">${FC.pct(m.consensus)}% match voor iedereen</span>` +
-`</div>` +
+`<span>${FC.esc(genres)}</span><span class="tmatch">${FC.pct(m.consensus)}% match voor iedereen</span></div>` +
 `<p class="tv-detail-ov">${FC.esc(ov || 'Beschrijving laden...')}</p>` +
 `<div class="tv-detail-votes">${icon('thumbUp')}<span>${votesFor(m.id)} van ${n} deelnemers hebben gestemd</span></div>` +
 `<div class="tv-detail-actions">` +
 (trailerKey ? `<button type="button" class="tv-action-btn focus" id="tv-play-btn">${icon('play', 'icf')}<span>Trailer afspelen (OK)</span></button>` : '') +
-`</div>` +
-`<div class="tv-detail-hint">Wil iedereen deze film zien? Stem op je telefoon. Druk op BACK om terug te gaan.</div>` +
-`</div>` +
-`</div>`;
+`</div><div class="tv-detail-hint">Wil iedereen deze film zien? Stem op je telefoon. Druk op BACK om terug te gaan.</div></div></div>`;
 const playBtn = el.querySelector('#tv-play-btn');
 if (playBtn) playBtn.addEventListener('click', openTrailer);
 el.classList.remove('hidden');
@@ -892,20 +447,13 @@ paint();
 try {
 const d = await FC.tmdb('movie/' + m.id, { append_to_response: 'videos' });
 ov = d.overview || 'Geen beschrijving beschikbaar.';
-runtime = d.runtime || 0;
-backdrop = d.backdrop_path || '';
+runtime = d.runtime || 0; backdrop = d.backdrop_path || '';
 const t = FC.pickTrailer((d.videos && d.videos.results) || []);
 trailerKey = t ? t.key : null;
 if (detail === m) paint();
-} catch (_) {
-ov = 'Beschrijving niet beschikbaar.';
-if (detail === m) paint();
+} catch (_) { ov = 'Beschrijving niet beschikbaar.'; if (detail === m) paint(); }
 }
-}
-function closeDetail() {
-detail = null;
-$('#detail').classList.add('hidden');
-}
+function closeDetail() { detail = null; $('#detail').classList.add('hidden'); }
 function openTrailer() {
 if (!trailerKey) return;
 const u = 'https://www.youtube.com/watch?v=' + trailerKey;
@@ -923,52 +471,24 @@ $('#locked').innerHTML =
 $('#locked').classList.remove('hidden');
 }
 window.tvKey = k => {
-if (bootFailed && (k === 'ENTER' || k === 'PLAY')) {
-boot();
-return;
-}
-if (session && session.state === 'locked') {
-if (k === 'BACK') FC.resetRound(code).catch(() => {});
-return;
-}
+if (bootFailed && (k === 'ENTER' || k === 'PLAY')) { boot(); return; }
+if (session && session.state === 'locked') { if (k === 'BACK') FC.resetRound(code).catch(() => {}); return; }
 if (detail) {
 if (k === 'BACK') closeDetail();
-else if (k === 'ENTER' || k === 'PLAY') {
-if (trailerKey) openTrailer();
-}
+else if (k === 'ENTER' || k === 'PLAY') { if (trailerKey) openTrailer(); }
 return;
 }
 const n = ranked.length;
-if (!n) {
-if (k === 'BACK' && window.TvBridge && window.TvBridge.exitApp) window.TvBridge.exitApp();
-return;
-}
+if (!n) { if (k === 'BACK' && window.TvBridge && window.TvBridge.exitApp) window.TvBridge.exitApp(); return; }
 if (k === 'LEFT' || k === 'UP') sel = (sel + n - 1) % n;
 else if (k === 'RIGHT' || k === 'DOWN') sel = (sel + 1) % n;
 else if (k === 'ENTER') { openDetail(ranked[sel]); return; }
-else if (k === 'BACK') {
-if (window.TvBridge && window.TvBridge.exitApp) window.TvBridge.exitApp();
-return;
-}
+else if (k === 'BACK') { if (window.TvBridge && window.TvBridge.exitApp) window.TvBridge.exitApp(); return; }
 renderRow();
 };
 document.addEventListener('keydown', e => {
-const map = {
-ArrowLeft: 'LEFT',
-ArrowRight: 'RIGHT',
-ArrowUp: 'UP',
-ArrowDown: 'DOWN',
-Enter: 'ENTER',
-' ': 'ENTER',
-Backspace: 'BACK',
-Escape: 'BACK',
-MediaPlay: 'PLAY',
-MediaPlayPause: 'PLAY'
-};
-if (map[e.key]) {
-e.preventDefault();
-window.tvKey(map[e.key]);
-}
+const map = { ArrowLeft: 'LEFT', ArrowRight: 'RIGHT', ArrowUp: 'UP', ArrowDown: 'DOWN', Enter: 'ENTER', ' ': 'ENTER', Backspace: 'BACK', Escape: 'BACK', MediaPlay: 'PLAY', MediaPlayPause: 'PLAY' };
+if (map[e.key]) { e.preventDefault(); window.tvKey(map[e.key]); }
 });
 boot();
 </script>
